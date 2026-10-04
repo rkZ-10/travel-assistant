@@ -61,7 +61,7 @@ sources.yaml → ingest (fetch or read file) → extract → check → snapshot 
      cached in `.data/models`) for paraphrases. Each chunk is embedded with a contextual header
      (airline, page, section).
    - The two rankings are fused with **Reciprocal Rank Fusion** (k=60). Brute-force cosine is fine
-     at about 350 chunks.
+     at about 700 chunks.
    - An airline filter always keeps DGCA rules unless `include_regulations=false`.
    - If the index was built with a different embedding model, search refuses and asks for a re-ingest.
 

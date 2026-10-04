@@ -30,7 +30,7 @@ like that into checks that run every time.
 
 ## Coverage
 
-trip (5) · preferences (7) · RAG (6) · DGCA (2) · honesty (3) · guardrails (4) · status (1) · ui (1).
+trip (9) · preferences (7) · RAG (10) · DGCA (2) · honesty (3) · guardrails (4) · status (1) · ui (1); cases can have several tags.
 `policy-conflicting-sources-look-in` reproduces a real conflict found by hand (the 2019 DGCA rule says
 5 days, IndiGo's current page says 7). It passes on sonnet.
 
@@ -56,7 +56,7 @@ Output: `evals/results/<timestamp>-<model>/summary.md` (pass rate, results by ta
 table with failed checks, tools, turns, estimated cost), `results.json`, and full traces. Copy
 summaries worth keeping into `evals/baselines/`.
 
-**Usage:** a default run is 19 agent requests, with about 6 live searches on the first run of the
+**Usage:** a default run is 22 agent requests, with about 6 live searches on the first run of the
 day. On a Claude plan login it counts toward plan usage. The estimate is about $1 at API prices
 for sonnet.
 

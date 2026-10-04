@@ -69,7 +69,7 @@ docs/         architecture, repo-map, development, mcp-server, rag, agent, ui, e
 
 ## Commands
 ```powershell
-cd mcp-server; python -m uv run pytest                       # 65 tests
+cd mcp-server; python -m uv run pytest                       # 69 tests
 python -m uv run travel-rag ingest | sources | query "..."
 cd ..\agent;   python -m uv run pytest                       # 48 tests (+1 live, TRAVEL_AGENT_LIVE=1)
 python -m uv run travel-agent ask "..." -v | chat | web [--open]

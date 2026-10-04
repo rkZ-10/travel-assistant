@@ -71,6 +71,6 @@ plane). `collapse_codeshares` merges them into the operating flight's `marketed_
 
 ## Tests
 
-`uv run pytest` runs 65 offline tests using `httpx.MockTransport`. The fixtures include real
+`uv run pytest` runs 69 offline tests using `httpx.MockTransport`. The fixtures include real
 recorded SerpApi and AirLabs responses (keys and IP data scrubbed). `scripts/smoke_live.py
 [--record]` makes 2 real calls.

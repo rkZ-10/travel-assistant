@@ -40,7 +40,7 @@ Most recent last. Each entry gives the context, the decision, and the consequenc
 ### 7. Local hybrid retrieval: FTS5 + bge-small + RRF in SQLite (2026-10-01)
 - There are no extra services or API keys, and it runs offline.
 - BM25 handles exact fee figures and fare names. Embeddings handle paraphrases.
-- At about 350 chunks, brute-force cosine search is instant, so no vector database is needed.
+- At a few hundred chunks (about 700 today), brute-force cosine search is instant, so no vector database is needed.
 
 ### 8. Structure-aware extraction (2026-10-02)
 - On the real fee page, every table was labelled "Seat Select" because Domestic/International live
@@ -81,10 +81,12 @@ Most recent last. Each entry gives the context, the decision, and the consequenc
   at once, and changes made by the user need no approval.
 - Conversation cards are kept for actions such as booking links.
 
-### 15. Cards are grounded by booking token (2026-10-04)
+### 15. Cards are grounded in the search results (2026-10-04)
 - The agent selects and annotates. It can't state the price, times or links on a card.
-- The backend fills cards from the recorded search results and rejects unknown tokens. An eval
-  (`ui-flight-cards-from-search`) checks this.
+- The backend fills cards from the recorded search results and rejects flights that weren't in
+  them. An eval (`ui-flight-cards-from-search`) checks this.
+- The agent first picked flights by `booking_token`. In a real run it garbled one of those long
+  strings while copying it, so it now picks by flight number ("6E 243"); tokens still work.
 
 ### 16. Web UI: detect the local Claude login, otherwise bring your own API key (2026-10-04)
 - Goal: anyone can run the UI, not only people with Claude Code signed in.
