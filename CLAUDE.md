@@ -71,7 +71,7 @@ docs/         architecture, repo-map, development, mcp-server, rag, agent, ui, e
 ```powershell
 cd mcp-server; python -m uv run pytest                       # 69 tests
 python -m uv run travel-rag ingest | sources | query "..."
-cd ..\agent;   python -m uv run pytest                       # 48 tests (+1 live, TRAVEL_AGENT_LIVE=1)
+cd ..\agent;   python -m uv run pytest                       # 60 tests (+1 live, TRAVEL_AGENT_LIVE=1)
 python -m uv run travel-agent ask "..." -v | chat | web [--open]
 cd ..\ui; npm install; npm run build | npm run dev (proxy to :8765) | npm test
 python -m uv run travel-eval [--model haiku] [--only id] [--repeat n] [--include-heavy] [--rescore <run-dir>]
