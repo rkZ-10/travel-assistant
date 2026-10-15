@@ -50,6 +50,7 @@ python -m uv run travel-eval                      # scored run
 python -m uv run travel-eval --only <id> --repeat 3
 python -m uv run travel-eval --include-heavy      # + the 4-search guardrail case
 python -m uv run travel-eval --rescore <run-dir>  # re-check saved traces after fixing a check (no agent calls)
+python -m uv run travel-eval --from-kafka         # optional: re-score every eval run in Kafka from offset 0 (docs/kafka.md)
 ```
 
 Output: `evals/results/<timestamp>-<model>/summary.md` (pass rate, results by tag, a per-case

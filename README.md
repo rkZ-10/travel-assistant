@@ -46,6 +46,7 @@ Booking and payment happen on the seller's site. The assistant never books or pa
 | [`agent/`](agent/README.md) | Trip planner: preferences → search → fare rules and DGCA rights → cited recommendation, with guardrails enforced in code | Claude Agent SDK |
 | [`ui/`](docs/ui.md) | Browser chat with live tool activity, flight cards with **"Book on IndiGo ↗"** redirects and expiry countdowns, and a preferences panel | React + Vite + Tailwind, FastAPI |
 | [`evals/`](evals/README.md) | 23 cases scoring tool use, arguments, citations, and whether every ₹ amount came from a tool | Real agent runs + deterministic checks |
+| [`agent/…/kafka`](docs/kafka.md) | **Optional** event stream: every run's tool events and trace in one retained log, with four consumer groups (trace writer, eval re-scorer, quota tally, tail), replay from offset 0 and a dead-letter queue. Off unless `KAFKA_BOOTSTRAP` is set | Kafka (KRaft, Docker) + confluent-kafka |
 
 ## Quick start (Windows)
 
@@ -71,6 +72,7 @@ Full setup, including saving the bot-blocked airline pages and connecting Claude
 - [x] React chat UI with live tool activity
 - [x] Flight cards that redirect to the seller's booking page; preferences panel
 - [x] Web UI runs on your Claude login when it finds one, otherwise on your own Anthropic API key
+- [x] Optional Kafka event stream: at-least-once with idempotent consumers, fail-open producer ([docs/kafka.md](docs/kafka.md))
 - [ ] Fix known gaps found by evals ([roadmap](docs/roadmap.md))
 - [x] Booking handled by redirecting to the airline or travel site (no bookable flight API is available to individual developers in India)
 

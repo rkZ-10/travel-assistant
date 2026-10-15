@@ -123,3 +123,7 @@ Most recent last. Each entry gives the context, the decision, and the consequenc
   checking the filesystem, which a producer can't do; concurrent web sessions could collide. The
   id is in the event envelope only, so trace files on disk don't change.
 - `agent.runs` carries full `result_text` (scrubbed), because the eval grounding check needs it.
+- Delivery is at-least-once (idempotent producer, `acks=all`, manual commits after processing)
+  with idempotent consumers (overwrite by `run_id`, dedupe on `(run_id, seq)`). Not exactly-once.
+  The producer fails open: a full local queue drops that event with a warning, and CLIs flush for at
+  most 2 s on exit.

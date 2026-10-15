@@ -12,6 +12,7 @@ was built to demonstrate **MCP server design, RAG, agent construction, and evals
 | [agent.md](agent.md) | The Claude Agent SDK planner: workflow prompt, guardrails, traces, auth |
 | [ui.md](ui.md) | The React chat UI and its WebSocket backend: live tool activity, protocol, security |
 | [evals.md](evals.md) | How the agent is measured: cases, checks, grounding, running and reading results |
+| [kafka.md](kafka.md) | Optional Kafka event stream: topics, envelope, delivery semantics, consumers, replay, ops |
 | [decisions.md](decisions.md) | Why things are the way they are (API choices, trade-offs), in order |
 | [setup.md](setup.md) | Windows setup from scratch, Claude Desktop connection |
 | [operations.md](operations.md) | Quotas, costs, refreshing sources, troubleshooting |

@@ -6,7 +6,7 @@ server design, RAG, agent construction and evals. Full docs are in `docs/` (star
 `docs/README.md`; `docs/repo-map.md` explains every file, `docs/development.md` the workflow).
 **Keep this file and `docs/` up to date when you change behaviour.**
 
-## Status (2026-10-04, evening)
+## Status (2026-10-16)
 - [x] MCP server: search (SerpApi Google Flights), status (AirLabs), booking options, 9 tools
 - [x] RAG: airline + DGCA policies, hybrid retrieval, freshness and block-page checks
 - [x] Preferences: get/update tools, approval-gated writes
@@ -16,6 +16,7 @@ server design, RAG, agent construction and evals. Full docs are in `docs/` (star
 - [x] React chat UI (ui/) + FastAPI WebSocket backend (travel-agent web) with live tool activity
 - [x] Preferences panel (direct edit via REST → MCP bridge); flight cards grounded in search results (by flight number or booking_token), booking redirect to seller (get_booking_options on click only), expiry countdowns
 - [x] Web UI Claude access: detects local Claude login, else bring-your-own API key (auth.py, Auth.tsx); key-only mode
+- [x] Optional Kafka event stream (docs/kafka.md, decision 17): agent.events/agent.runs/DLQ, fail-open producer, consumers trace-writer, eval-scorer (+ travel-eval --from-kafka), quota-tally, events tail; kafka init/status/lag/dlq
 - [ ] Host travel-mcp as a remote Claude connector so others use it on their own subscription ("option 1")
 - [ ] Run scripts/probe_booking.py to confirm airline-direct sellers; use booking fare types in answers
 - [x] IX/SG/9I policy sources (IX + SpiceJet = manual saves: robots.txt / JS / empty fetch); ingest honours robots.txt
@@ -30,11 +31,14 @@ mcp-server/   travel_mcp: server.py (tools), providers/ (serpapi, airlabs, base 
 rag/          sources.yaml (committed); manual/ + snapshots/ (gitignored captured pages)
 agent/        travel_agent: runner.py, guard.py, hooks.py (guard+timing+events), activity.py (labels),
               prompts.py, trace.py, web.py (FastAPI WS + REST), ui_tools.py (show_flight_cards, web mode),
-              mcp_bridge.py (direct MCP client for UI actions), cli.py, evals/. CLIs: travel-agent, travel-eval
+              mcp_bridge.py (direct MCP client for UI actions), cli.py, evals/, kafka/ (optional event stream:
+              envelope, scrub, producer, consumer loop, trace_writer, eval_scorer, quota_tally, tail, admin).
+              CLIs: travel-agent, travel-eval
 ui/           React 19 + Vite + TS + Tailwind v4 chat; state.ts reducer (vitest); dist/ + node_modules gitignored
 evals/        cases.yaml; results/ (gitignored); baselines/ (committed summaries)
-docs/         architecture, repo-map, development, mcp-server, rag, agent, ui, evals, decisions, setup, operations, roadmap
-.data/        (gitignored) API cache/quota, policies.sqlite3, models/, preferences.json, agent_runs/
+docs/         architecture, repo-map, development, mcp-server, rag, agent, ui, evals, kafka, decisions, setup, operations, roadmap
+docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127.0.0.1:9092)
+.data/        (gitignored) API cache/quota, policies.sqlite3, models/, preferences.json, agent_runs/, kafka_runs/, kafka_scores/
 ```
 
 ## Key facts and constraints
@@ -50,6 +54,11 @@ docs/         architecture, repo-map, development, mcp-server, rag, agent, ui, e
 - DGCA CAR M-II in the index is the 2019 version, flagged superseded (revised 26 Mar 2026).
 - Agent auth: Claude Code login by default (counts toward plan usage; printed cost is an estimate);
   optional `ANTHROPIC_API_KEY`. The user doesn't want pay-as-you-go spend.
+- Kafka is optional: off unless `KAFKA_BOOTSTRAP` is set (use `127.0.0.1:9092`, not localhost); client
+  `confluent-kafka` in the `kafka` extra, imported lazily via kafka/common.py. The producer fails open
+  (never blocks or raises; CLIs flush ≤2 s on exit). At-least-once + idempotent consumers; never
+  claim exactly-once or quote throughput (one user). Scrub everything published; never publish typed keys.
+  The Kafka sink is chained after on_event; web.py is unchanged. run_id = UUID4 in the envelope only.
 - Web UI auth (auth.py): typed key > .env key > detected Claude login. Claude login only for the
   local owner; `TRAVEL_WEB_KEY_ONLY=1` for anything others can reach (Agent SDK terms: no
   claude.ai login for third parties). Typed keys: memory only, never logged/echoed/saved.
@@ -71,8 +80,13 @@ docs/         architecture, repo-map, development, mcp-server, rag, agent, ui, e
 ```powershell
 cd mcp-server; python -m uv run pytest                       # 69 tests
 python -m uv run travel-rag ingest | sources | query "..."
-cd ..\agent;   python -m uv run pytest                       # 60 tests (+1 live, TRAVEL_AGENT_LIVE=1)
+cd ..\agent;   python -m uv run pytest                       # 109 tests (+3 skipped: live, 2 need the kafka extra)
 python -m uv run travel-agent ask "..." -v | chat | web [--open]
-cd ..\ui; npm install; npm run build | npm run dev (proxy to :8765) | npm test
-python -m uv run travel-eval [--model haiku] [--only id] [--repeat n] [--include-heavy] [--rescore <run-dir>]
+cd ..\ui; npm install; npm run build | npm run dev (proxy to :8765) | npm test   # 8 tests
+python -m uv run travel-eval [--model haiku] [--only id] [--repeat n] [--include-heavy] [--rescore <run-dir>] [--from-kafka]
+# Optional Kafka (docs/kafka.md)
+docker compose -f docker-compose.kafka.yml up -d; python -m uv sync --extra dev --extra kafka
+$env:KAFKA_BOOTSTRAP="127.0.0.1:9092"; python -m uv run pytest -m kafka   # 6 broker tests
+python -m uv run travel-agent kafka init | status | lag | dlq | consume <trace-writer|eval-scorer|quota-tally>
+python -m uv run travel-agent events tail [--run-id ID] [--from-beginning]
 ```

@@ -9,7 +9,8 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 | `README.md` | Project overview, component table, quick start, status |
 | `CLAUDE.md` | Context for Claude Code: status, layout, key facts, conventions, commands. Keep it current |
 | `LICENSE` | MIT license for the code |
-| `.env.example` | Template for `.env`: `AIRLABS_API_KEY`, `SERPAPI_KEY`, optional `ANTHROPIC_API_KEY`, `TRAVEL_AGENT_MODEL`, `TRAVEL_WEB_KEY_ONLY` |
+| `.env.example` | Template for `.env`: `AIRLABS_API_KEY`, `SERPAPI_KEY`, optional `ANTHROPIC_API_KEY`, `TRAVEL_AGENT_MODEL`, `TRAVEL_WEB_KEY_ONLY`, `KAFKA_BOOTSTRAP`, `KAFKA_TOPIC_PREFIX` |
+| `docker-compose.kafka.yml` | Optional single-node Kafka broker (`apache/kafka:4.3.1`, KRaft, bound to 127.0.0.1) for the event stream |
 | `.gitignore` | Excludes secrets, venvs, `.data/`, RAG snapshots and manual saves, eval results, UI build output |
 | `.gitattributes` | LF line endings everywhere; CRLF for `.bat/.cmd/.ps1`; PDFs and images as binary |
 
@@ -49,7 +50,7 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 
 | Path | Purpose |
 |---|---|
-| `pyproject.toml`, `uv.lock` | Package (CLIs `travel-agent`, `travel-eval`) and pinned dependencies |
+| `pyproject.toml`, `uv.lock` | Package (CLIs `travel-agent`, `travel-eval`) and pinned dependencies; optional `kafka` extra (`confluent-kafka`) |
 | `README.md` | Component readme |
 | `src/travel_agent/config.py` | `AgentConfig`, MCP launch command, tool names, `.env` key loading |
 | `src/travel_agent/prompts.py` | System prompt (workflow, date injection) |
@@ -62,13 +63,24 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 | `src/travel_agent/auth.py` | Which credentials the agent runs on (typed key > `.env` key > Claude login), login detection, key-only mode |
 | `src/travel_agent/ui_tools.py` | Web-mode display tool `show_flight_cards`; `SearchRegistry` that grounds cards in search results |
 | `src/travel_agent/mcp_bridge.py` | Direct MCP client to travel-mcp for UI actions; friendly validation errors |
-| `src/travel_agent/cli.py` | `travel-agent ask / chat / web` |
+| `src/travel_agent/cli.py` | `travel-agent ask / chat / web` (and `kafka …`, `events tail`) |
+| `src/travel_agent/kafka/common.py` | Topic names and settings, lazy `confluent_kafka` import (`KafkaUnavailable` if the extra is missing) |
+| `src/travel_agent/kafka/envelope.py` | Versioned JSON envelope (`run_id`, `seq`, `source`, `case_id`, `eval`, `payload`); validation |
+| `src/travel_agent/kafka/scrub.py` | Redacts API keys (from `.env`, the session, and key-like patterns) before publishing |
+| `src/travel_agent/kafka/producer.py` | Fail-open `Publisher`, per-run `KafkaEventSink`, `chain` after the existing sink, `flush_publishers` |
+| `src/travel_agent/kafka/consumer.py` | Shared consumer loop: commit after processing, DLQ, rewind to offset 0 |
+| `src/travel_agent/kafka/trace_writer.py` | `trace-writer` group: `agent.runs` → `.data/kafka_runs/<run_id>.json` |
+| `src/travel_agent/kafka/eval_scorer.py` | `eval-scorer` group and `travel-eval --from-kafka`, scoring with `evals.runner.rescore` |
+| `src/travel_agent/kafka/quota_tally.py` | `quota-tally` group: read-only monthly call counts per API |
+| `src/travel_agent/kafka/tail.py` | `travel-agent events tail` formatting |
+| `src/travel_agent/kafka/admin.py` | `kafka init / status / lag / dlq` |
+| `src/travel_agent/kafka/cli.py` | Kafka subcommands for `travel-agent` |
 | `src/travel_agent/evals/cases.py` | Case schema and date placeholders |
 | `src/travel_agent/evals/checks.py` | Deterministic checks, including `grounded_amounts` |
 | `src/travel_agent/evals/runner.py` | Runs cases with isolated preferences and pinned search cache; `rescore` |
 | `src/travel_agent/evals/report.py` | Markdown and JSON reports |
-| `src/travel_agent/evals/cli.py` | `travel-eval` |
-| `tests/` | 48 offline tests, plus `test_live.py` (opt-in, real end-to-end) |
+| `src/travel_agent/evals/cli.py` | `travel-eval` (incl. `--rescore`, `--from-kafka`) |
+| `tests/` | 109 offline tests, plus `test_live.py` (opt-in, real end-to-end), `test_kafka_integration.py` (`-m kafka`, needs a broker) and one closed-port CLI test that needs the `kafka` extra. `kafka_fakes.py`: fake producer, consumer and SDK client |
 
 ## `ui/`: React chat UI
 
@@ -102,7 +114,7 @@ See [README.md](README.md) for the index.
 | Path | Contents |
 |---|---|
 | `.env` | Your API keys |
-| `.data/` | `travel_mcp.sqlite3` (cache and quota), `policies.sqlite3`, `models/` (embedding model), `preferences.json` and history, `agent_runs/` traces |
+| `.data/` | `travel_mcp.sqlite3` (cache and quota), `policies.sqlite3`, `models/` (embedding model), `preferences.json` and history, `agent_runs/` traces; with Kafka: `kafka_runs/` (trace-writer), `kafka_scores/` (eval-scorer) |
 | `rag/snapshots/`, `rag/manual/*` | Captured third-party pages |
 | `evals/results/` | Full eval run outputs and traces |
 | `*/.venv/`, `ui/node_modules/`, `ui/dist/` | Environments and build output |

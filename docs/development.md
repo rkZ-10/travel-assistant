@@ -15,11 +15,13 @@
 
 | Component | Command | Count |
 |---|---|---|
-| MCP server + RAG | `cd mcp-server; python -m uv run pytest` | 65 |
-| Agent, web backend, evals framework | `cd agent; python -m uv run pytest` | 48 (+1 live) |
-| UI | `cd ui; npm test` and `npm run build` (type-check) | 5 |
+| MCP server + RAG | `cd mcp-server; python -m uv run pytest` | 69 |
+| Agent, web backend, evals framework, Kafka (fakes) | `cd agent; python -m uv run pytest` | 109 (+3 skipped: live, and 2 that need the `kafka` extra) |
+| Same, with the `kafka` extra installed | `python -m uv sync --extra dev --extra kafka; python -m uv run pytest` | 110 (+7 skipped: live and the broker tests) |
+| Kafka integration (needs the extra and the compose broker) | `$env:KAFKA_BOOTSTRAP="127.0.0.1:9092"; python -m uv run pytest -m kafka` | 6 |
+| UI | `cd ui; npm test` and `npm run build` (type-check) | 8 |
 | End-to-end (live) | `$env:TRAVEL_AGENT_LIVE=1; python -m uv run pytest tests/test_live.py -s` | 1 |
-| Agent behaviour | `python -m uv run travel-eval` | 19 cases |
+| Agent behaviour | `python -m uv run travel-eval` | 23 cases (22 by default) |
 
 ## Conventions
 
@@ -34,6 +36,9 @@
 - **Evals.** When a check fails, check the checker first. Every checker fix gets a test that uses
   the real phrasing. Don't keep tuning the prompt after a clean baseline without re-running.
 - **Secrets and data.** Never commit `.env`, `.data/`, snapshots, manual saves or eval results.
+- **Kafka stays optional.** Import `confluent_kafka` only through `kafka/common.py` (lazily), never
+  block or raise from the producer, scrub everything you publish, and keep consumers idempotent.
+  Tests use the fakes in `tests/kafka_fakes.py`; broker tests are marked `@pytest.mark.kafka`.
 - **Line endings.** LF everywhere (`.gitattributes`).
 
 ## Adding things

@@ -20,6 +20,8 @@ flowchart LR
     P2 --> AL[AirLabs]
     RAG --> SN[(rag/snapshots<br/>airline + DGCA pages)]
     PR --> PJ[(.data/preferences.json)]
+    AG -. optional .-> K[(Kafka<br/>agent.events · agent.runs)]
+    K -.-> KC[trace-writer · eval-scorer<br/>quota-tally · tail]
 ```
 
 ## Components
@@ -31,6 +33,7 @@ flowchart LR
 | `agent/` | `travel_agent` | Trip-planning agent on the Claude Agent SDK. It reaches the server **only over MCP**, the same interface Claude Desktop uses |
 | `ui/` + `agent/…/web.py` | React chat UI on a localhost FastAPI WebSocket backend; streams live tool activity |
 | `agent/…/evals` + `evals/` | `travel_agent.evals` | Runs fixed cases through the real agent and scores the traces |
+| `agent/…/kafka` + `docker-compose.kafka.yml` | `travel_agent.kafka` | **Optional** event stream: every run's tool events and trace go to a local Kafka broker; four consumer groups read them ([kafka.md](kafka.md)). Off unless `KAFKA_BOOTSTRAP` is set |
 | `.data/` | (gitignored) | Runtime state: API cache and quota counts, policy index, embedding model, preferences, agent run traces |
 
 ## Boundaries and why
@@ -44,6 +47,9 @@ flowchart LR
   cache), so quota protection can't be skipped by accident.
 - **Guardrails are enforced in code**, both in the server (validation, quotas) and in the agent
   (PreToolUse hook), not only in prompts.
+- **Kafka is a second sink, never on the request path.** When it's on, the hooks' events go to the
+  existing sink (CLI printer or WebSocket) first and then to a fail-open producer that never
+  blocks; with the broker down, the agent answers as usual.
 
 ## A trip request, end to end
 
@@ -51,5 +57,6 @@ flowchart LR
 2. The agent calls `get_travel_preferences` and applies the defaults.
 3. `search_flights` → validation → cache miss → budget check → SerpApi → parsed into compact `Itinerary` models.
 4. `search_policies` (IndiGo) and `search_policies` (DGCA) → hybrid search over the snapshots → cited passages with fetch dates.
-5. The agent writes a recommendation that quotes only tool outputs. The trace is saved to `.data/agent_runs/`.
+5. The agent writes a recommendation that quotes only tool outputs. The trace is saved to `.data/agent_runs/`
+   (and, if Kafka is on, its tool events and trace are published to `agent.events` and `agent.runs`).
 6. The evals replay cases like this and check the tool calls, arguments, citations, and that every ₹ amount is grounded in a tool result.
