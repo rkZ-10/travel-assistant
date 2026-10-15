@@ -7,6 +7,7 @@ import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from dotenv import dotenv_values
 
@@ -64,6 +65,8 @@ class AgentConfig:
     # Optional Kafka event stream (docs/kafka.md). Unset = off: nothing is imported or published.
     kafka_bootstrap: str | None = None
     kafka_topic_prefix: str = ""
+    run_source: str = "cli"  # cli | web | eval: tags Kafka events only
+    run_meta: dict[str, Any] = field(default_factory=dict)  # evals: case_id, run, attempt, model
 
     @classmethod
     def load(cls, **overrides) -> "AgentConfig":
