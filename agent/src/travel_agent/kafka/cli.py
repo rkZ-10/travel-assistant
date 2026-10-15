@@ -9,7 +9,7 @@ from typing import Any
 from ..config import AgentConfig
 from .common import KafkaUnavailable, Topics
 
-COMMANDS = {"kafka"}
+COMMANDS = {"kafka", "events"}
 
 
 def _bootstrap(cfg: AgentConfig) -> str:
@@ -77,6 +77,25 @@ def _consume(args: argparse.Namespace, cfg: AgentConfig) -> int:
     return 0
 
 
+def _tail(args: argparse.Namespace, cfg: AgentConfig) -> int:
+    import uuid
+
+    from .consumer import ConsumerLoop, make_consumer
+    from .tail import Tail
+
+    bootstrap, topics = _bootstrap(cfg), Topics(cfg.kafka_topic_prefix)
+    group = f"tail-{uuid.uuid4().hex[:8]}"  # throwaway group, never committed
+    consumer = make_consumer(bootstrap, group, "earliest" if args.from_beginning else "latest")
+    loop = ConsumerLoop(consumer, [topics.events, topics.runs], Tail(args.run_id), group, commit=False)
+    print(f"Tailing {topics.events} and {topics.runs}" + (" from the beginning" if args.from_beginning else "")
+          + ". Ctrl+C to stop.")
+    try:
+        loop.run(idle_s=args.until_idle)
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
 def add_parsers(sub: argparse._SubParsersAction) -> None:
     k = sub.add_parser("kafka", help="optional event stream: topics and operations (docs/kafka.md)")
     ks = k.add_subparsers(dest="kafka_cmd", required=True)
@@ -88,6 +107,14 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     c.add_argument("--until-idle", type=float, metavar="SECONDS", help="exit after this long with no messages")
     c.add_argument("--out", help="output directory (trace-writer, eval-scorer)")
     c.set_defaults(kafka_fn=_consume)
+
+    e = sub.add_parser("events", help="watch the agent event stream (needs KAFKA_BOOTSTRAP)")
+    es = e.add_subparsers(dest="events_cmd", required=True)
+    t = es.add_parser("tail", help="pretty-print events as they arrive")
+    t.add_argument("--run-id", help="only this run (a prefix is enough)")
+    t.add_argument("--from-beginning", action="store_true", help="start from the oldest retained event")
+    t.add_argument("--until-idle", type=float, metavar="SECONDS", help="exit after this long with no messages")
+    t.set_defaults(kafka_fn=_tail)
 
 
 def run(args: argparse.Namespace) -> int:
