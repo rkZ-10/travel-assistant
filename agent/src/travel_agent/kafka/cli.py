@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
 
 from ..config import AgentConfig
 from .common import KafkaUnavailable, Topics
@@ -23,10 +26,50 @@ def _init(args: argparse.Namespace, cfg: AgentConfig) -> int:
     return 0
 
 
+def _trace_writer(args: argparse.Namespace, topics: Topics) -> tuple[Any, list[str], Callable[[], None] | None]:
+    from .trace_writer import DEFAULT_DIR, TraceWriter
+
+    return TraceWriter(Path(args.out) if args.out else DEFAULT_DIR), [topics.runs], None
+
+
+# name -> builder(args, topics) -> (handler, topics to read, called once at the end or None)
+CONSUMERS: dict[str, Callable[..., tuple[Any, list[str], Callable[[], None] | None]]] = {
+    "trace-writer": _trace_writer,
+}
+
+
+def _consume(args: argparse.Namespace, cfg: AgentConfig) -> int:
+    from .consumer import ConsumerLoop, make_consumer, make_dlq_producer
+
+    bootstrap, topics = _bootstrap(cfg), Topics(cfg.kafka_topic_prefix)
+    handler, read, finish = CONSUMERS[args.consumer](args, topics)
+    group = args.group or args.consumer
+    loop = ConsumerLoop(make_consumer(bootstrap, group), read, handler, group,
+                        make_dlq_producer(bootstrap), topics.dlq, from_beginning=args.from_beginning)
+    print(f"{args.consumer}: group {group}, reading {', '.join(read)}"
+          + (" from offset 0" if args.from_beginning else "") + ". Ctrl+C to stop.")
+    try:
+        loop.run(idle_s=args.until_idle)
+    except KeyboardInterrupt:
+        pass
+    if finish:
+        finish()
+    st = loop.stats
+    print(f"{args.consumer}: handled {st.handled}, dead-lettered {st.dead_lettered}, errors {st.errors}")
+    return 0
+
+
 def add_parsers(sub: argparse._SubParsersAction) -> None:
     k = sub.add_parser("kafka", help="optional event stream: topics and operations (docs/kafka.md)")
     ks = k.add_subparsers(dest="kafka_cmd", required=True)
     ks.add_parser("init", help="create the topics (idempotent)").set_defaults(kafka_fn=_init)
+    c = ks.add_parser("consume", help="run a consumer group")
+    c.add_argument("consumer", choices=sorted(CONSUMERS))
+    c.add_argument("--group", help="consumer group id (default: the consumer's name)")
+    c.add_argument("--from-beginning", action="store_true", help="re-read every partition from offset 0")
+    c.add_argument("--until-idle", type=float, metavar="SECONDS", help="exit after this long with no messages")
+    c.add_argument("--out", help="output directory (trace-writer, eval-scorer)")
+    c.set_defaults(kafka_fn=_consume)
 
 
 def run(args: argparse.Namespace) -> int:

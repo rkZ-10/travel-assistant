@@ -129,6 +129,9 @@ class RunTrace:
             c.pop("started", None)
         return d
 
+    def to_json(self) -> str:
+        return json.dumps(self.to_dict(), indent=2, ensure_ascii=False)
+
     def save(self, runs_dir: Path) -> Path:
         runs_dir.mkdir(parents=True, exist_ok=True)
         stamp = self.started_at.replace(":", "").replace("-", "")
@@ -137,5 +140,5 @@ class RunTrace:
         while path.exists():
             path = runs_dir / f"{stamp}-{n}.json"
             n += 1
-        path.write_text(json.dumps(self.to_dict(), indent=2, ensure_ascii=False), encoding="utf-8")
+        path.write_text(self.to_json(), encoding="utf-8")
         return path
