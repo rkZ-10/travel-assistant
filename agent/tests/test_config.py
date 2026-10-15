@@ -81,3 +81,14 @@ async def test_ask_once_retries_transient_auth_error(monkeypatch, tmp_path):
     t = await runner.ask_once("q", AgentConfig(runs_dir=tmp_path), retry_delay_s=0)
     assert t.answer == "ok" and len(calls) == 2
     assert len(list(tmp_path.glob("*.json"))) == 1  # only the final attempt is saved
+
+
+def test_kafka_off_by_default_and_read_from_env(monkeypatch):
+    monkeypatch.delenv("KAFKA_BOOTSTRAP", raising=False)
+    monkeypatch.delenv("KAFKA_TOPIC_PREFIX", raising=False)
+    monkeypatch.setattr("travel_agent.config.dotenv_values", lambda _p: {})
+    assert AgentConfig.load().kafka_bootstrap is None
+    monkeypatch.setenv("KAFKA_BOOTSTRAP", " localhost:9092 ")
+    monkeypatch.setenv("KAFKA_TOPIC_PREFIX", "dev.")
+    cfg = AgentConfig.load()
+    assert cfg.kafka_bootstrap == "localhost:9092" and cfg.kafka_topic_prefix == "dev."

@@ -61,6 +61,9 @@ class AgentConfig:
     env: dict[str, str] = field(default_factory=dict)
     mcp_env: dict[str, str] = field(default_factory=dict)  # extra env for the travel-mcp process
     ui: bool = False  # web-UI display tools (show_flight_cards); evals can turn it on per case
+    # Optional Kafka event stream (docs/kafka.md). Unset = off: nothing is imported or published.
+    kafka_bootstrap: str | None = None
+    kafka_topic_prefix: str = ""
 
     @classmethod
     def load(cls, **overrides) -> "AgentConfig":
@@ -74,6 +77,8 @@ class AgentConfig:
         model = os.environ.get("TRAVEL_AGENT_MODEL") or dot.get("TRAVEL_AGENT_MODEL")
         if model:
             cfg.model = model
+        cfg.kafka_bootstrap = (os.environ.get("KAFKA_BOOTSTRAP") or dot.get("KAFKA_BOOTSTRAP") or "").strip() or None
+        cfg.kafka_topic_prefix = (os.environ.get("KAFKA_TOPIC_PREFIX") or dot.get("KAFKA_TOPIC_PREFIX") or "").strip()
         for k, v in overrides.items():
             if v is not None:
                 setattr(cfg, k, v)
