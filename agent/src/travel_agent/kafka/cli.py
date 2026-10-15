@@ -39,10 +39,20 @@ def _eval_scorer(args: argparse.Namespace, topics: Topics) -> tuple[Any, list[st
     return EvalScorer(Path(args.out) if args.out else DEFAULT_DIR, load_cases()), [topics.runs], None
 
 
+def _quota_tally(args: argparse.Namespace, topics: Topics) -> tuple[Any, list[str], Callable[[], None] | None]:
+    from .quota_tally import QuotaTally
+
+    # In-memory state: always rebuilt from offset 0 (agent.events keeps 35 days).
+    args.from_beginning = True
+    tally = QuotaTally()
+    return tally, [topics.events], lambda: print(tally.summary())
+
+
 # name -> builder(args, topics) -> (handler, topics to read, called once at the end or None)
 CONSUMERS: dict[str, Callable[..., tuple[Any, list[str], Callable[[], None] | None]]] = {
     "trace-writer": _trace_writer,
     "eval-scorer": _eval_scorer,
+    "quota-tally": _quota_tally,
 }
 
 
