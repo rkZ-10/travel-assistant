@@ -24,7 +24,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--list", action="store_true", help="list cases and exit")
     ap.add_argument("--rescore", metavar="RUN_DIR",
                     help="re-check a finished run's saved traces (no agent calls); name or path under evals/results")
+    ap.add_argument("--from-kafka", action="store_true",
+                    help="re-score every eval run recorded in Kafka (agent.runs) from offset 0; no agent calls")
+    ap.add_argument("--group", help="with --from-kafka: consumer group id (default: a fresh one)")
     args = ap.parse_args(argv)
+
+    if args.from_kafka:
+        from ..kafka.common import KafkaUnavailable
+        from ..kafka.eval_scorer import replay
+
+        cfg = AgentConfig.load()
+        if not cfg.kafka_bootstrap:
+            print("error: KAFKA_BOOTSTRAP isn't set (e.g. 127.0.0.1:9092); see docs/kafka.md")
+            return 2
+        try:
+            return replay(cfg, load_cases(), group=args.group)
+        except KafkaUnavailable as exc:
+            print(f"error: {exc}")
+            return 2
 
     if args.rescore:
         from pathlib import Path

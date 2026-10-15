@@ -32,9 +32,17 @@ def _trace_writer(args: argparse.Namespace, topics: Topics) -> tuple[Any, list[s
     return TraceWriter(Path(args.out) if args.out else DEFAULT_DIR), [topics.runs], None
 
 
+def _eval_scorer(args: argparse.Namespace, topics: Topics) -> tuple[Any, list[str], Callable[[], None] | None]:
+    from ..evals.cases import load_cases
+    from .eval_scorer import DEFAULT_DIR, EvalScorer
+
+    return EvalScorer(Path(args.out) if args.out else DEFAULT_DIR, load_cases()), [topics.runs], None
+
+
 # name -> builder(args, topics) -> (handler, topics to read, called once at the end or None)
 CONSUMERS: dict[str, Callable[..., tuple[Any, list[str], Callable[[], None] | None]]] = {
     "trace-writer": _trace_writer,
+    "eval-scorer": _eval_scorer,
 }
 
 
