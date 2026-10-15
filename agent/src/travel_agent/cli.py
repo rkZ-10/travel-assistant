@@ -9,6 +9,7 @@ from typing import Any
 
 from .config import AgentConfig
 from .guard import deny_all
+from .kafka import cli as kafka_cli
 from .runner import LOGIN_HINT, ask_once, is_login_expired, open_agent
 from .trace import RunTrace
 
@@ -98,7 +99,10 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--port", type=int, default=8765)
     w.add_argument("--open", action="store_true", help="open the browser")
     w.set_defaults(fn=None, web=True)
+    kafka_cli.add_parsers(sub)
     args = ap.parse_args(argv)
+    if args.cmd in kafka_cli.COMMANDS:
+        return kafka_cli.run(args)
     if getattr(args, "web", False):
         from .web import serve
 
