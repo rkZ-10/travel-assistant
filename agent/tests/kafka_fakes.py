@@ -85,6 +85,11 @@ class FakeConsumer:
 
     def subscribe(self, topics, on_assign=None):
         self.topics = topics
+        if on_assign:
+            on_assign(self, [])
+
+    def assign(self, partitions):
+        self.assigned = partitions
 
     def poll(self, _timeout=None):
         if self.pos >= len(self.messages):
