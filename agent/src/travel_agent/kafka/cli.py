@@ -26,6 +26,59 @@ def _init(args: argparse.Namespace, cfg: AgentConfig) -> int:
     return 0
 
 
+def _admin_and_reader(cfg: AgentConfig) -> tuple[Any, Any, Topics]:
+    from .admin import admin_client
+    from .consumer import make_consumer
+
+    bootstrap = _bootstrap(cfg)
+    # A reader for watermarks/DLQ only: no subscribe, no commits.
+    return admin_client(bootstrap), make_consumer(bootstrap, "travel-agent-ops", "earliest"), Topics(cfg.kafka_topic_prefix)
+
+
+def _status(args: argparse.Namespace, cfg: AgentConfig) -> int:
+    from .admin import format_status, topic_partitions, watermarks
+
+    admin, reader, topics = _admin_and_reader(cfg)
+    names = [topics.events, topics.runs, topics.dlq]
+    try:
+        parts = topic_partitions(admin, names)
+        print(f"broker {cfg.kafka_bootstrap}: {len(parts)}/{len(names)} topics")
+        print(format_status(watermarks(reader, parts), [t for t in names if t not in parts]))
+    finally:
+        reader.close()
+    return 0
+
+
+def _lag(args: argparse.Namespace, cfg: AgentConfig) -> int:
+    from .admin import committed_offsets, format_lag, group_ids, lag_rows, topic_partitions, watermarks
+
+    admin, reader, topics = _admin_and_reader(cfg)
+    try:
+        marks = watermarks(reader, topic_partitions(admin, [topics.events, topics.runs]))
+        groups = [args.group] if args.group else group_ids(admin)
+        committed = {g: c for g in groups if (c := {k: v for k, v in committed_offsets(admin, g).items()
+                                                     if k in marks})}
+        print(format_lag(lag_rows(committed, marks)))
+    finally:
+        reader.close()
+    return 0
+
+
+def _dlq(args: argparse.Namespace, cfg: AgentConfig) -> int:
+    from .admin import format_dead_letter, recent_dead_letters, topic_partitions, watermarks
+
+    admin, reader, topics = _admin_and_reader(cfg)
+    try:
+        msgs = recent_dead_letters(reader, watermarks(reader, topic_partitions(admin, [topics.dlq])), args.n)
+    finally:
+        reader.close()
+    if not msgs:
+        print(f"{topics.dlq} is empty.")
+    for m in msgs:
+        print(format_dead_letter(m))
+    return 0
+
+
 def _trace_writer(args: argparse.Namespace, topics: Topics) -> tuple[Any, list[str], Callable[[], None] | None]:
     from .trace_writer import DEFAULT_DIR, TraceWriter
 
@@ -100,6 +153,13 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     k = sub.add_parser("kafka", help="optional event stream: topics and operations (docs/kafka.md)")
     ks = k.add_subparsers(dest="kafka_cmd", required=True)
     ks.add_parser("init", help="create the topics (idempotent)").set_defaults(kafka_fn=_init)
+    ks.add_parser("status", help="topics and their offsets").set_defaults(kafka_fn=_status)
+    lg = ks.add_parser("lag", help="consumer lag per group and partition")
+    lg.add_argument("--group", help="only this group")
+    lg.set_defaults(kafka_fn=_lag)
+    dq = ks.add_parser("dlq", help="recent dead letters")
+    dq.add_argument("-n", type=int, default=10, help="per partition (default 10)")
+    dq.set_defaults(kafka_fn=_dlq)
     c = ks.add_parser("consume", help="run a consumer group")
     c.add_argument("consumer", choices=sorted(CONSUMERS))
     c.add_argument("--group", help="consumer group id (default: the consumer's name)")

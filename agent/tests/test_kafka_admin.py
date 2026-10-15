@@ -84,3 +84,20 @@ def test_load_client_message_when_extra_missing(monkeypatch):
     monkeypatch.setattr(builtins, "__import__", no_kafka)
     with pytest.raises(KafkaUnavailable, match="--extra kafka"):
         load_client()
+
+
+def test_lag_rows_and_formatting():
+    from travel_agent.kafka.admin import format_dead_letter, format_lag, format_status, lag_rows
+
+    from .kafka_fakes import FakeMessage
+
+    marks = {("agent.runs", 0): (0, 5), ("agent.runs", 1): (2, 4), ("agent.events", 0): (0, 9)}
+    rows = lag_rows({"trace-writer": {("agent.runs", 0): 5}, "idle": {}}, marks)
+    assert rows == [("trace-writer", "agent.runs", 0, 5, 5, 0), ("trace-writer", "agent.runs", 1, None, 4, 2)]
+    assert "trace-writer" in format_lag(rows) and "committed offsets" in format_lag([])
+    assert "agent.events.dlq             missing" in format_status(marks, ["agent.events.dlq"])
+    msg = FakeMessage("agent.events.dlq", 0, 7, b"k", b"{bad", headers=[
+        ("error", b"EnvelopeError: not JSON"), ("source.topic", b"agent.events"),
+        ("source.partition", b"2"), ("source.offset", b"41"), ("consumer.group", b"quota-tally")])
+    assert format_dead_letter(msg).splitlines() == [
+        "[0@7] from agent.events[2]@41 group=quota-tally", "  error: EnvelopeError: not JSON", "  value: {bad"]
