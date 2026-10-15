@@ -10,6 +10,7 @@ from typing import Any
 from .config import AgentConfig
 from .guard import deny_all
 from .kafka import cli as kafka_cli
+from .kafka.producer import flush_publishers
 from .runner import LOGIN_HINT, ask_once, is_login_expired, open_agent
 from .trace import RunTrace
 
@@ -50,6 +51,7 @@ async def _ask(args: argparse.Namespace) -> int:
     cfg = AgentConfig.load(model=args.model, max_budget_usd=args.budget)
     approver = console_approver if args.allow_pref_changes else deny_all
     trace = await ask_once(args.prompt, cfg, approver, on_event=live_printer if args.verbose else None)
+    flush_publishers(2.0)  # no-op unless Kafka is on; never waits longer than this
     if trace.answer:
         print(trace.answer)
     print(_summary(trace, args.verbose))
@@ -77,6 +79,7 @@ async def _chat(args: argparse.Namespace) -> int:
             trace = await agent.ask(prompt)
             print("\nassistant> " + trace.answer)
             print(_summary(trace, args.verbose))
+    flush_publishers(2.0)
     return 0
 
 
@@ -106,7 +109,9 @@ def main(argv: list[str] | None = None) -> int:
     if getattr(args, "web", False):
         from .web import serve
 
-        serve(AgentConfig.load(model=args.model, max_budget_usd=args.budget), args.port, args.open)
+        cfg = AgentConfig.load(model=args.model, max_budget_usd=args.budget)
+        cfg.run_source = "web"  # tags Kafka events only
+        serve(cfg, args.port, args.open)
         return 0
     try:
         return asyncio.run(args.fn(args))

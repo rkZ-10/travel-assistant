@@ -62,6 +62,8 @@ async def run_case(case: Case, cfg: AgentConfig, out_dir: Path, attempt: int = 1
         cfg.mcp_env = {"TRAVEL_MCP_PREFS_DIR": prefs_dir, "TRAVEL_MCP_SEARCH_TTL": str(PINNED_SEARCH_TTL)}
         cfg.runs_dir = out_dir / "traces" / f"{case.id}-{attempt}"
         cfg.ui = case.ui
+        cfg.run_source = "eval"  # Kafka only: lets the eval-scorer consumer re-score this run
+        cfg.run_meta = {"case_id": case.id, "run": out_dir.name, "model": cfg.model, "attempt": attempt}
         approver = approve_all if case.approve_preference_writes else deny_all
         try:
             trace = await ask_once(case.prompt, cfg, approver)

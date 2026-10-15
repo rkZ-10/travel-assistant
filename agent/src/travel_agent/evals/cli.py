@@ -6,6 +6,7 @@ import asyncio
 import sys
 
 from ..config import AgentConfig
+from ..kafka.producer import flush_publishers
 from .cases import load_cases
 from .report import markdown, write
 from .runner import RESULTS_DIR, rescore, run_eval
@@ -54,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = AgentConfig.load(model=args.model)
     print(f"Running {len(cases)} case(s) x{args.repeat} with model {cfg.model}")
     run = asyncio.run(run_eval(cases, cfg, args.repeat))
+    flush_publishers(2.0)  # no-op unless Kafka is on
     write(run)
     print("\n" + markdown(run))
     print(f"Report: {run.out_dir / 'summary.md'}")

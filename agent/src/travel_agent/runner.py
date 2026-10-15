@@ -12,6 +12,7 @@ from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient, HookMatcher
 from .config import MCP_DIR, SERVER_NAME, TRAVEL_TOOLS, AgentConfig, mcp_command, mcp_name
 from .guard import Approver, ToolGuard, deny_all
 from .hooks import AgentHooks, EventSink
+from .kafka.producer import KafkaEventSink, chain
 from .prompts import system_prompt
 from .trace import RunTrace
 from .ui_tools import UI_SERVER, UI_TOOLS, build_ui_server
@@ -61,13 +62,15 @@ class TravelAgent:
 
     def __init__(
         self, cfg: AgentConfig, approver: Approver = deny_all, on_event: EventSink | None = None,
-        ui: bool | None = None,
+        ui: bool | None = None, kafka: KafkaEventSink | None = None,
     ) -> None:
         self.cfg = cfg
         ui = cfg.ui if ui is None else ui
         ui_names = frozenset(f"mcp__{UI_SERVER}__{t}" for t in UI_TOOLS) if ui else frozenset()
         self.guard = ToolGuard(cfg.max_flight_searches, approver, ui_tools=ui_names)
-        self.hooks = AgentHooks(self.guard, emit=on_event)
+        # Optional Kafka sink (None unless KAFKA_BOOTSTRAP is set), after the existing sink.
+        self.kafka = kafka if kafka is not None else KafkaEventSink.for_config(cfg)
+        self.hooks = AgentHooks(self.guard, emit=chain(on_event, self.kafka))
         self.timer = self.hooks.timer
         self.ui_server = None
         if ui:
@@ -91,6 +94,8 @@ class TravelAgent:
         self.guard.reset()
         denied_before = len(self.guard.denied)
         trace = RunTrace(prompt=prompt, model=self.cfg.model)
+        if self.kafka:
+            self.kafka.start_run()
         await self._client.query(prompt)
         async for message in self._client.receive_response():
             trace.add(message)
@@ -98,14 +103,17 @@ class TravelAgent:
         trace.apply_timings(self.timer.durations_ms)
         if save:
             trace.save(self.cfg.runs_dir)
+        if self.kafka:
+            self.kafka.finish_run(trace)
         return trace
 
 
 @asynccontextmanager
 async def open_agent(
-    cfg: AgentConfig, approver: Approver = deny_all, on_event: EventSink | None = None
+    cfg: AgentConfig, approver: Approver = deny_all, on_event: EventSink | None = None,
+    kafka: KafkaEventSink | None = None,
 ) -> AsyncIterator[TravelAgent]:
-    async with TravelAgent(cfg, approver, on_event) as agent:
+    async with TravelAgent(cfg, approver, on_event, kafka=kafka) as agent:
         yield agent
 
 
@@ -134,11 +142,18 @@ async def ask_once(
     retry_delay_s: float = 20.0,
     on_event: EventSink | None = None,
 ) -> RunTrace:
+    # Kafka (if on): one run_id and seq across retry attempts; the run record is published once.
+    kafka = KafkaEventSink.for_config(cfg)
+    extra = {"kafka": kafka} if kafka else {}
+    if kafka:
+        kafka.pin()
     for attempt in range(retries + 1):
-        async with open_agent(cfg, approver, on_event) as agent:
+        async with open_agent(cfg, approver, on_event, **extra) as agent:
             trace = await agent.ask(prompt, save=False)
         if not is_transient_auth_error(trace) or attempt == retries:
             break
         await asyncio.sleep(retry_delay_s)
     trace.save(cfg.runs_dir)
+    if kafka:
+        kafka.finish_run(trace, force=True)
     return trace
