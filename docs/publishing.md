@@ -1,6 +1,6 @@
 # Publishing travel-mcp
 
-Status: **Phase 0 done, Phase 1 in progress** (2026-11-18). Goal: other people install the MCP server
+Status: **Phase 1 done** (2026-11-18); phase 2 next. Goal: other people install the MCP server
 (`mcp-server/`) on their own machine and use it from any MCP client with their own SerpApi/AirLabs keys.
 Nothing is published yet. Section 1 below records what the code did at Phase 0 and what has to change.
 
@@ -122,6 +122,10 @@ Phase 1, installable package:
    asked-about airline has no indexed sources, the result says so plainly, and other airlines' passages are no longer
    returned as if they answered. `list_policy_sources` and `travel-rag sources` show indexed / not indexed.
 8. **Tests:** path resolution in both modes, the package-data `sources.yaml`, the coverage note, and the User-Agent.
+
+Phase 1 status: items 1–8 done (mcp-server 91 tests, agent 109 + 3 skipped). The built wheel was installed in a
+clean environment: no checkout detected, data in the override dir, 9 tools listed, missing-key and empty-index
+errors name the client's env and the uvx command.
 
 Phase 2, server-side guidance: `instructions`, tool descriptions and an optional `plan_trip` prompt, per the table in
 point 4. The agent's own prompt is not changed.

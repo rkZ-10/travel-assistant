@@ -38,7 +38,7 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 | `src/travel_mcp/rag/cli.py` | `travel-rag ingest / query / sources` |
 | `scripts/smoke_live.py` | 2 real API calls; `--record` saves scrubbed fixtures |
 | `scripts/probe_booking.py` | Shows Google's booking sellers for a route (2 searches); `--record` |
-| `tests/` | 69 offline tests (`httpx.MockTransport`, recorded and synthetic fixtures, fake embedder) |
+| `tests/` | 91 offline tests (`httpx.MockTransport`, recorded and synthetic fixtures, fake embedder) |
 
 ## `rag/`: policy sources
 
