@@ -1,0 +1,129 @@
+# Publishing travel-mcp
+
+Status: **Phase 0 done, Phase 1 in progress** (2026-11-18). Goal: other people install the MCP server
+(`mcp-server/`) on their own machine and use it from any MCP client with their own SerpApi/AirLabs keys.
+Nothing is published yet. Section 1 below records what the code did at Phase 0 and what has to change.
+
+## Phase 0: feasibility report
+
+Checked against `mcp-server/` at `b3189f0` (mcp 2.2.0, fastembed 0.8.1, onnxruntime 1.30.0).
+
+### 1. Repo-relative paths: confirmed, and worse than described
+
+- `config.py:10` sets `REPO_ROOT = Path(__file__).resolve().parents[3]`. Installed, that resolves to
+  `<venv>/Lib` on Windows or `<venv>/lib` on Linux/macOS, not to a repo.
+- **Data dir.** `Settings.load()` defaults `data_dir` to `REPO_ROOT / ".data"`, so an installed copy writes the
+  cache, **quota DB**, preferences, policy index and the 70 MB model into the venv. Under `uvx` that venv is a
+  disposable cache entry, so the **quota counter can silently reset** and the 90 % guard stops protecting the
+  user's free plan. This is the most important fix.
+- **`.env`.** `load_dotenv(REPO_ROOT / ".env")` finds nothing when installed. That's harmless, because MCP clients
+  pass keys in `env`, but error messages assume `.env` (`serpapi.py:74,120`: "SERPAPI_KEY is not set in .env").
+- **RAG paths.** `rag/sources.py` has `RAG_DIR`, `SOURCES_FILE` and `SNAPSHOT_DIR` all under `REPO_ROOT / "rag"`,
+  and `Source.file_path()` resolves `file:` entries against `RAG_DIR`. `sources.yaml` is outside `mcp-server/`,
+  so hatch can't include it as package data from where it is now.
+- **Repo-specific wording** in user-facing text: the empty-index error in `server.py`
+  ("Run `uv run travel-rag ingest` in mcp-server/"), `staleness_warning` ("re-save ... as rag/<file>"), and the
+  messages in `ingest.py:134,144,157` ("save it under rag/manual/").
+
+### 2. Policy index can't ship: confirmed
+
+`rag/snapshots/` and `rag/manual/*` are gitignored. The wheel only packages `src/travel_mcp` (no data files),
+so nothing leaks today. The sdist would include `tests/` and `scripts/`. The fixtures are synthetic or scrubbed
+(no key, IP or geo fields found), but we should exclude them anyway to keep the sdist small. A fresh install starts
+with an empty index, and `search_policies` then raises the repo-specific error above.
+
+### 3. Manual sources and coverage: confirmed, one correction
+
+There are 8 `file:` sources (IndiGo ×4, Air India ×2, Air India Express ×2) plus SpiceJet's terms. A new user
+gets only **Akasa (2), Alliance Air (2) and DGCA (2)** automatically.
+- **Correction:** DGCA M-II is the superseded 2019 refund CAR. A new user's DGCA coverage carries that warning too.
+- **Gap:** `list_policy_sources` lists configured sources, not coverage. `search_policies` returns passages
+  from whatever is indexed and says nothing when the requested airline has none. Asked about IndiGo with no
+  IndiGo pages indexed, it returns DGCA passages (or another airline's top-scored chunks if `airlines` is
+  omitted) without saying IndiGo is missing. Needed: a `coverage` block (airlines indexed / not indexed / how to
+  add) on `search_policies` results when the requested airlines aren't covered, and on `list_policy_sources`.
+
+### 4. Guardrails that don't travel: confirmed. Here's what to move
+
+What the server already enforces or says:
+- Quotas (90 % stop), input validation before spending quota, and the 30-minute search cache.
+- **All 9 tools already carry `ToolAnnotations`** (a remote mode only needs to check them).
+  `update_travel_preferences` is `read_only_hint=False`, so Claude Desktop and Claude Code ask before running it.
+- `instructions` already say to answer policy questions only from passages, cite source and fetched_on, use INR,
+  use local times and avoid repeat searches.
+
+Only in the agent (`prompts.py` / `guard.py`). Proposed for server `instructions` and tool descriptions:
+
+| Rule | Where it should go |
+|---|---|
+| Never invent prices, fees, times or rules; copy numbers exactly; show both prices for any difference | instructions |
+| Say when an airline isn't covered by the policy index ("rules weren't checked") | instructions + `search_policies` description + coverage block (point 3) |
+| Pass on `stale_warning` and `note` | `search_policies` description |
+| Cancellation/refund questions: also query `airlines=["DGCA"]` | instructions |
+| Don't name a fare type for a search price; quote the basic fare's row (IndiGo Saver, AI Basic/Value, IX Value, 9I Super Saver); never quote premium fare fees as applying to the search price | `search_policies` description (short form) or an MCP prompt |
+| `get_booking_options` only when the user asks to book one itinerary (costs quota) | its description is already close; make it explicit |
+| Confirm with the user before `update_travel_preferences` (replaces "if it may be a one-off, ask first") | instructions |
+| Per-request search cap (4) and duplicate-search denial | **Can't move as is**: the server has no per-request notion. Instructions say "at most a few searches per request"; the cache already makes exact repeats free |
+| Ask instead of guessing a missing origin, destination or date; state the resolved date | MCP prompt `plan_trip` (optional) |
+
+The agent prompt stays the source of truth for the agent. Server-side text is for other clients.
+
+### 5. Evals measure agent + server: confirmed
+
+`evals/` drives `travel_agent` (its prompt and guard). The docs need one sentence saying the scores don't
+describe Claude Desktop + server.
+
+### 6. First-run downloads: confirmed, plus install size
+
+fastembed downloads `BAAI/bge-small-en-v1.5` (~70 MB) on the first ingest into `data_dir/models`. The CLI already
+prints this. Also: the `onnxruntime` and `numpy` wheels make the first `uvx` install a few hundred MB, so expect
+a slow first start in Claude Desktop. The server itself only loads the model when `search_policies` runs.
+
+### 7. Name: `travel-mcp` appears free
+
+`https://pypi.org/pypi/travel-mcp/json` returns 404, which means no project by that name exists. PyPI can still refuse a name
+that's too similar to an existing one, and only an upload confirms it, so a TestPyPI upload is the real check.
+The name is generic, though. Alternatives, also 404 today: `india-flights-mcp`, `indian-flights-mcp`.
+
+### Other findings
+
+- **Env var name:** the code reads `SERPAPI_KEY`. `server.json` and the `.mcpb` must declare that name.
+- **User budgets** already exist for both providers: `SERPAPI_MONTHLY_BUDGET` and `AIRLABS_MONTHLY_BUDGET`. Only docs are needed.
+- **`requires-python = ">=3.10"`** but only 3.12 is used day to day. Current numpy needs ≥3.12 and onnxruntime ≥3.11,
+  so 3.10 resolves to older pins. Suggest `>=3.11` (or `>=3.12`) and a test run on the lowest supported version.
+- **Server version** is hard-coded `"0.1.0"` in `build_server` and in `pyproject.toml`. Read it from package metadata.
+- **Ingest User-Agent** says `(personal, non-commercial)`. That stays true for each user's own install, but the
+  `Mozilla/... Chrome/128.0` prefix sits uneasily with the "no browser-spoofing" rule. Worth trimming before distribution.
+
+## Decisions (owner, 2026-11-18)
+
+1. **PyPI name `india-flights-mcp`.** The `travel-mcp` / `travel-rag` commands and the `travel_mcp` import
+   package stay as they are. Registry namespace: `io.github.rkZ-10/india-flights-mcp`.
+2. **Distribution: both.** MCP Registry first, the `.mcpb` bundle as the last phase.
+3. **`sources.yaml` moves into the package** as the only copy.
+4. **Python 3.12 minimum.** `numpy` and `onnxruntime` get lower bounds that support it.
+
+## Plan: Part A phases 1–2 (small commits, tests before each)
+
+Phase 1, installable package:
+1. **Ingest User-Agent:** project name, version and repo URL
+   (`india-flights-mcp/<version> (+https://github.com/rkZ-10/travel-assistant)`), no browser string. robots.txt is
+   still honoured, under the same agent token. Its own commit.
+2. **Packaging metadata:** name `india-flights-mcp`, `requires-python >=3.12`, numpy/onnxruntime floors,
+   `platformdirs` dependency, and the sdist excludes `tests/` and `scripts/`.
+3. **Single version number:** `pyproject.toml` is the source. The server and User-Agent read it through
+   `importlib.metadata`.
+4. **Paths:** `config.py` detects a checkout. Data dir order: `TRAVEL_MCP_DATA_DIR` > checkout `.data/` >
+   `platformdirs.user_data_dir("india-flights-mcp")`. `.env` is loaded only from a checkout. The RAG dir (snapshots,
+   `manual/`) is the repo's `rag/` in a checkout and `<data_dir>/rag/` when installed.
+5. **`sources.yaml` → `src/travel_mcp/rag/sources.yaml`** as package data, the only copy; docs updated.
+6. **Mode-aware messages** (empty index, staleness, ingest errors, "not set in .env") with the real paths.
+7. **Coverage:** `search_policies` reports which requested airlines are indexed and which aren't. When an
+   asked-about airline has no indexed sources, the result says so plainly, and other airlines' passages are no longer
+   returned as if they answered. `list_policy_sources` and `travel-rag sources` show indexed / not indexed.
+8. **Tests:** path resolution in both modes, the package-data `sources.yaml`, the coverage note, and the User-Agent.
+
+Phase 2, server-side guidance: `instructions`, tool descriptions and an optional `plan_trip` prompt, per the table in
+point 4. The agent's own prompt is not changed.
+
+Later phases: build and install the wheel in a clean environment; generate `server.json` with `mcp-publisher init` (the owner logs in and publishes); `.mcpb` with the `uv` server type; then docs and decision 18.
