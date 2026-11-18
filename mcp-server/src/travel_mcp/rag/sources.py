@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, model_validator
 
-from ..config import RAG_DIR
+from ..config import RAG_DIR, pages_path
 
 SOURCES_FILE = Path(__file__).with_name("sources.yaml")  # package data, ships in the wheel
 SNAPSHOT_DIR = RAG_DIR / "snapshots"
@@ -35,7 +35,7 @@ def staleness_warning(source: "Source", fetched_at: str, now: datetime | None = 
     if days <= MAX_AGE_DAYS:
         return None
     if source.file and source.url:
-        action = f"re-save {source.url} as rag/{source.file}, then run `travel-rag ingest`"
+        action = f"re-save {source.url} as {pages_path(source.file)}, then run `travel-rag ingest`"
     else:
         action = "run `travel-rag ingest --refresh`"
     return f"Captured {days} days ago; the policy may have changed. To update: {action}."

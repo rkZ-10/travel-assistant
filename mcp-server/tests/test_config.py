@@ -61,3 +61,22 @@ def test_installed_mode_overrides(tmp_path):
 def test_blank_override_is_ignored(tmp_path):
     root = find_checkout(make_checkout(tmp_path))
     assert resolve_data_dir({"TRAVEL_MCP_DATA_DIR": "  "}, root) == root / ".data"
+
+
+def test_messages_name_repo_paths_in_a_checkout(tmp_path):
+    from travel_mcp.config import ingest_command, missing_key_message, pages_path
+
+    root = find_checkout(make_checkout(tmp_path))
+    assert pages_path("manual/x.html", root / "rag", root) == "rag/manual/x.html"
+    assert "mcp-server/" in ingest_command(root)
+    assert missing_key_message("SERPAPI_KEY", root) == "SERPAPI_KEY is not set in .env"
+
+
+def test_messages_name_real_paths_when_installed(tmp_path):
+    from travel_mcp.config import ingest_command, missing_key_message, pages_path
+
+    rag = tmp_path / "data" / "rag"
+    assert pages_path("manual/x.html", rag, None) == str(rag / "manual/x.html")
+    assert "mcp-server" not in ingest_command(None) and "uvx --from india-flights-mcp" in ingest_command(None)
+    msg = missing_key_message("SERPAPI_KEY", None)
+    assert ".env" not in msg and "MCP client" in msg

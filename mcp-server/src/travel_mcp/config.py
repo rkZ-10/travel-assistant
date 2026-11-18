@@ -60,6 +60,27 @@ def resolve_rag_dir(env: Mapping[str, str] = os.environ, checkout: Path | None =
     return resolve_data_dir(env, checkout) / "rag"
 
 
+def pages_path(rel: str, rag_dir: Path | None = None, checkout: Path | None = CHECKOUT_ROOT) -> str:
+    """A file in the policy pages folder, as messages should name it: `rag/<rel>` in a checkout,
+    the full path when installed (the user has no repo to be relative to)."""
+    base = rag_dir or RAG_DIR
+    if checkout and base == checkout / "rag":
+        return f"rag/{rel}"
+    return str(base / rel)
+
+
+def ingest_command(checkout: Path | None = CHECKOUT_ROOT) -> str:
+    if checkout:
+        return "`uv run travel-rag ingest` in mcp-server/"
+    return "`travel-rag ingest` (installed with uvx: `uvx --from india-flights-mcp travel-rag ingest`)"
+
+
+def missing_key_message(name: str, checkout: Path | None = CHECKOUT_ROOT) -> str:
+    if checkout:
+        return f"{name} is not set in .env"
+    return f"{name} is not set. Add it to this server's `env` in your MCP client's config"
+
+
 load_env_file()  # before the RAG paths are resolved, so .env can set TRAVEL_MCP_RAG_DIR too
 RAG_DIR = resolve_rag_dir()
 

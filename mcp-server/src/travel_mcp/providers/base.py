@@ -15,7 +15,7 @@ class ProviderError(RuntimeError):
 
 
 class NotConfigured(ProviderError):
-    """The provider's API key is missing from .env."""
+    """The provider's API key isn't configured (.env in a checkout, the client's env when installed)."""
 
 
 class FlightSearchProvider(Protocol):

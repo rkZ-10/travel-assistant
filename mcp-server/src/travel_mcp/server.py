@@ -24,7 +24,7 @@ from pydantic import Field
 
 from . import __version__
 from .cache import QuotaExceeded, Store
-from .config import Settings
+from .config import Settings, ingest_command
 from .models import (
     BookingOptions,
     PolicyPassage,
@@ -294,7 +294,7 @@ def build_server(services: Services | None = None) -> MCPServer:
         idx = svc.policies
         if idx is None or idx.count() == 0:
             raise ToolError(
-                "Policy index is empty. Run `uv run travel-rag ingest` in mcp-server/ first."
+                f"Policy index is empty. Run {ingest_command()} first."
             )
         if (msg := idx.model_mismatch()):
             raise ToolError(msg)

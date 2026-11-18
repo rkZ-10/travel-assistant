@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from ..config import missing_key_message
 from ..models import FlightStatus, StatusResult
 from .base import CachedHTTP, NotConfigured
 
@@ -34,7 +35,7 @@ class AirLabsStatusProvider:
 
     async def _schedules(self, **filters: str) -> tuple[list[dict[str, Any]], bool]:
         if not self._key:
-            raise NotConfigured("AIRLABS_API_KEY is not set in .env")
+            raise NotConfigured(missing_key_message("AIRLABS_API_KEY"))
         params = {**filters, "api_key": self._key}
         data, cached = await self._http.get_json("/schedules", params, self._ttl)
         return data.get("response") or [], cached

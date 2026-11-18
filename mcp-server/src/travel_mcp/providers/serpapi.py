@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..config import missing_key_message
 from ..models import (
     BookingOption,
     BookingOptions,
@@ -71,7 +72,7 @@ class GoogleFlightsProvider:
         limit: int = 8,
     ) -> SearchResult:
         if not self._key:
-            raise NotConfigured("SERPAPI_KEY is not set in .env")
+            raise NotConfigured(missing_key_message("SERPAPI_KEY"))
 
         params: dict[str, Any] = {
             "engine": "google_flights",
@@ -117,7 +118,7 @@ class GoogleFlightsProvider:
         """Sellers, fare types and redirect links for one itinerary. Costs 1 search: call only
         when the user asks to book."""
         if not self._key:
-            raise NotConfigured("SERPAPI_KEY is not set in .env")
+            raise NotConfigured(missing_key_message("SERPAPI_KEY"))
         params = _search_params_for_booking(
             origin, destination, date, return_date, self._currency, self._country, self._language
         )

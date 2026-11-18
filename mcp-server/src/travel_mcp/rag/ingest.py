@@ -1,4 +1,4 @@
-"""Fetch sources into dated snapshots: rag/snapshots/<id>.{html|pdf}, <id>.md, <id>.meta.json."""
+"""Fetch sources into dated snapshots: <policy pages folder>/snapshots/<id>.{html|pdf}, <id>.md, <id>.meta.json."""
 from __future__ import annotations
 
 import hashlib
@@ -13,6 +13,7 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 from .. import DIST_NAME, __version__
+from ..config import pages_path
 from .extract import EXTRACTOR_VERSION, html_to_markdown, pdf_to_markdown
 from .sources import SNAPSHOT_DIR, Source
 
@@ -136,7 +137,7 @@ def fetch_source(
         path = source.file_path()
         if not path.exists():
             where = f"open {source.url} in a browser and save it as" if source.url else "add"
-            raise FileNotFoundError(f"{where} rag/{source.file}")
+            raise FileNotFoundError(f"{where} {pages_path(source.file)}")
         raw, ctype = path.read_bytes(), ""
         hint = str(path)
     else:
@@ -146,7 +147,7 @@ def fetch_source(
             if not robots_allowed(source.url, client):  # type: ignore[arg-type]
                 raise RobotsDisallowed(
                     f"robots.txt on {urlsplit(source.url).netloc} disallows automated fetching. Open "  # type: ignore[arg-type]
-                    f"{source.url} in a browser, save it under rag/manual/ and add a `file:` entry")
+                    f"{source.url} in a browser, save it under {pages_path('manual/')} and add a `file:` entry")
             resp = client.get(source.url)  # type: ignore[arg-type]
             resp.raise_for_status()
         finally:
@@ -159,7 +160,7 @@ def fetch_source(
         check_content(md)
     except ValueError as exc:
         if source.file and source.url:
-            raise ValueError(f"{exc}. Re-save {source.url} as rag/{source.file}") from None
+            raise ValueError(f"{exc}. Re-save {source.url} as {pages_path(source.file)}") from None
         raise
 
     snap_dir.mkdir(parents=True, exist_ok=True)
