@@ -12,8 +12,8 @@ Python MCP SDK v2 (`MCPServer`) over stdio.
 | `get_flight_status` | AirLabs | Delay, gate and terminal for a flight in the next ~12 h. Codeshare numbers resolve to the operating flight |
 | `get_route_departures` | AirLabs | What's leaving on a route in the next ~12 h, one row per operating flight |
 | `get_api_usage` | local | Calls used this month vs. budget |
-| `search_policies` | local index (RAG) | Baggage, fare types, change and cancellation fees, refunds, DGCA compensation. Returns cited passages with fetch dates |
-| `list_policy_sources` | local | What's indexed and when each source was fetched |
+| `search_policies` | local index (RAG) | Baggage, fare types, change and cancellation fees, refunds, DGCA compensation. Returns cited passages with fetch dates, and says when an airline asked about isn't indexed |
+| `list_policy_sources` | local | What's indexed, how to add what isn't, and when each source was fetched |
 | `get_travel_preferences` | local | Saved defaults: home airport, airlines, stops, departure window, seat, budget… |
 | `update_travel_preferences` | local | Change them (partial update, `clear` to reset). Every change is logged |
 

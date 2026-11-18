@@ -18,6 +18,8 @@ AIRLINE_NAMES = {
     "QP": "Akasa Air",
     "SG": "SpiceJet",
     "9I": "Alliance Air",
+    "S5": "Star Air",  # no sources yet
+    "IC": "Fly91",  # no sources yet
     "DGCA": "DGCA (regulator)",
 }
 

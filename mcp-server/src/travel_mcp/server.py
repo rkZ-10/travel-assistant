@@ -39,6 +39,7 @@ from .models import (
 from .preferences import PreferenceStore, Preferences, PreferencesUpdate, PreferencesUpdateResult
 from .providers.airlabs import AirLabsStatusProvider
 from .providers.base import CachedHTTP, FlightSearchProvider, FlightStatusProvider, ProviderError
+from .rag.coverage import airlines_in_query, coverage, how_to_add
 from .rag.index import FastEmbedder, PolicyIndex
 from .rag.ingest import load_snapshot
 from .rag.sources import age_days, load_sources, staleness_warning
@@ -290,7 +291,9 @@ def build_server(services: Services | None = None) -> MCPServer:
         top_k: Annotated[int, Field(ge=1, le=10)] = 5,
     ) -> PolicySearchResult:
         """Search official airline policy pages and DGCA rules (baggage, fare types, change and
-        cancellation fees, refunds, delay/denied-boarding compensation). Returns cited passages."""
+        cancellation fees, refunds, delay/denied-boarding compensation). Returns cited passages
+        and `coverage`: which airlines are indexed. If `coverage.message` is set, an airline you
+        asked about has no indexed pages: tell the user its rules weren't checked."""
         idx = svc.policies
         if idx is None or idx.count() == 0:
             raise ToolError(
@@ -298,11 +301,23 @@ def build_server(services: Services | None = None) -> MCPServer:
             )
         if (msg := idx.model_mismatch()):
             raise ToolError(msg)
-        codes = [a.strip().upper() for a in airlines] if airlines else None
-        hits = idx.search(query, codes, include_regulations, top_k)
-        by_id = {src.id: src for src in load_sources()}
+        sources = load_sources()
+        requested = [a.strip().upper() for a in airlines] if airlines else airlines_in_query(query)
+        indexed = idx.indexed_airlines()
+        cov = coverage(requested, indexed, sources, inferred=not airlines)
+        covered = [a for a in requested if a in indexed]
+        if not requested:
+            hits = idx.search(query, None, include_regulations, top_k)
+        elif covered:
+            hits = idx.search(query, covered, include_regulations, top_k)
+        elif include_regulations and "DGCA" in indexed:  # DGCA rules apply to every Indian airline
+            hits = idx.search(query, ["DGCA"], True, top_k)
+        else:  # nothing indexed for what was asked: no passages rather than another airline's
+            hits = []
+        by_id = {src.id: src for src in sources}
         return PolicySearchResult(
             query=query,
+            coverage=cov,
             passages=[
                 PolicyPassage(
                     airline=h.airline, source=h.title, section=h.heading, text=h.text,
@@ -318,16 +333,21 @@ def build_server(services: Services | None = None) -> MCPServer:
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     def list_policy_sources() -> list[PolicySource]:
-        """Which policy sources are configured, and when each was last fetched."""
+        """Which policy sources are configured, whether each is indexed (and how to add it if
+        not), and when each was last fetched."""
         out = []
+        in_index = svc.policies.indexed_source_ids() if svc.policies is not None else None
         for src in load_sources():
             snap = load_snapshot(src)
+            indexed = src.id in in_index if in_index is not None else None
             out.append(PolicySource(
                 id=src.id, airline=src.airline, title=src.title, url=src.location,
                 fetched_on=snap.fetched_at[:10] if snap else None,
                 age_days=age_days(snap.fetched_at) if snap else None,
                 stale_warning=staleness_warning(src, snap.fetched_at) if snap else None,
                 note=src.note,
+                indexed=indexed,
+                how_to_add=how_to_add(src) if indexed is False else None,
             ))
         return out
 

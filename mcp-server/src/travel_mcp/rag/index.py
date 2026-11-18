@@ -154,6 +154,12 @@ class PolicyIndex:
             return f"index built with {row[0]}, current embedder is {self.embedder.model_name}; re-run ingest"
         return None
 
+    def indexed_airlines(self) -> set[str]:
+        return {a for (a,) in self.db.execute("SELECT DISTINCT airline FROM chunks")}
+
+    def indexed_source_ids(self) -> set[str]:
+        return {s for (s,) in self.db.execute("SELECT DISTINCT source_id FROM chunks")}
+
     def count(self) -> int:
         return self.db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
 

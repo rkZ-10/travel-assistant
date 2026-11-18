@@ -4,7 +4,8 @@ from __future__ import annotations
 import argparse
 import sys
 
-from ..config import Settings
+from ..config import RAG_DIR, Settings
+from .coverage import how_to_add, name
 from .index import FastEmbedder, PolicyIndex
 from .ingest import fetch_all, load_snapshot
 from .sources import age_days, load_sources, staleness_warning
@@ -49,21 +50,31 @@ def cmd_query(args: argparse.Namespace) -> int:
 
 
 def cmd_sources(_: argparse.Namespace) -> int:
+    in_index = _index(Settings.load()).indexed_source_ids()
+    sources = load_sources()
     stale = 0
-    for s in load_sources():
+    for s in sources:
         snap = load_snapshot(s)
         if snap:
             when = f"{snap.fetched_at[:10]} ({age_days(snap.fetched_at)}d)"
             warn = staleness_warning(s, snap.fetched_at)
         else:
             when, warn = "not fetched", None
-        flag = "STALE" if warn else ""
+        flag = "STALE" if warn else ("" if s.id in in_index else "NOT INDEXED")
         stale += bool(warn)
-        print(f"{s.id:<22} {s.airline:<5} {when:<20} {flag:<6} {s.title}")
+        print(f"{s.id:<28} {s.airline:<5} {when:<16} {flag:<11} {s.title}")
         if warn:
-            print(f"{'':<22} -> {warn}")
+            print(f"{'':<28} -> {warn}")
+        elif s.id not in in_index:
+            print(f"{'':<28} -> {how_to_add(s)}")
+    covered = {s.airline for s in sources if s.id in in_index}
+    missing = sorted({s.airline for s in sources} - covered)
+    print(f"\nIndexed: {', '.join(name(a) for a in sorted(covered)) or 'nothing yet'}")
+    if missing:
+        print(f"Not indexed: {', '.join(name(a) for a in missing)}")
+    print(f"Policy pages folder: {RAG_DIR}")
     if stale:
-        print(f"\n{stale} source(s) older than the freshness limit.")
+        print(f"{stale} source(s) older than the freshness limit.")
     return 0
 
 

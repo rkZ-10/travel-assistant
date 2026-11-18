@@ -150,9 +150,20 @@ class PolicyPassage(BaseModel):
     )
 
 
+class PolicyCoverage(BaseModel):
+    requested: list[str] = Field(description="Airlines asked about (the airlines argument, or named in the query)")
+    requested_from_query: bool = Field(False, description="True when `requested` was read from the query text")
+    indexed_airlines: list[str] = Field(description="Airlines (and DGCA) with indexed policy pages")
+    not_indexed: list[str] = Field(description="Requested airlines with no indexed pages")
+    message: str | None = Field(
+        None, description="Set when a requested airline isn't covered; tell the user its rules weren't checked"
+    )
+
+
 class PolicySearchResult(BaseModel):
     query: str
     passages: list[PolicyPassage]
+    coverage: PolicyCoverage | None = None
     guidance: str = (
         "Answer only from these passages and cite source + fetched_on. If they don't cover the "
         "question, say so and point to the source URL rather than guessing."
@@ -168,3 +179,5 @@ class PolicySource(BaseModel):
     age_days: int | None = None
     stale_warning: str | None = None
     note: str | None = None
+    indexed: bool | None = Field(None, description="Whether this source is in the search index")
+    how_to_add: str | None = Field(None, description="Set when the source isn't indexed: how to add it")

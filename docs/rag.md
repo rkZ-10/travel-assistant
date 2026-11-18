@@ -66,6 +66,21 @@ sources.yaml → ingest (fetch or read file) → extract → check → snapshot 
    - An airline filter always keeps DGCA rules unless `include_regulations=false`.
    - If the index was built with a different embedding model, search refuses and asks for a re-ingest.
 
+## Coverage
+
+A fresh install indexes only what it can fetch (Akasa, Alliance Air, DGCA); the other airlines need pages
+saved from a browser. Every `search_policies` result carries `coverage`:
+
+- `requested`: the `airlines` argument, or, if none, airlines named in the query ("IndiGo", "Air India
+  Express", or a capitalised code such as `6E`). `requested_from_query` says which.
+- `indexed_airlines` and `not_indexed`.
+- `message` when a requested airline has no indexed pages: its rules weren't checked, plus how to add them
+  (which pages to save and where) or that no sources exist for it (Star Air, Fly91).
+
+Search is limited to the requested airlines that are covered (plus DGCA unless `include_regulations` is
+false). If none are covered, only DGCA passages come back (or none), never another airline's.
+`list_policy_sources` and `travel-rag sources` show `indexed` / `NOT INDEXED` per source with the same hint.
+
 ## Freshness
 
 - Snapshots older than **60 days** are marked `STALE` in `travel-rag sources`. Passages from them

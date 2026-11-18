@@ -10,8 +10,8 @@ Python, MCP SDK **v2** (`from mcp.server.mcpserver import MCPServer`; v2 renamed
 | `get_flight_status` | AirLabs `/schedules` | Next ~12 h only. Codeshare numbers resolve to the operating flight |
 | `get_route_departures` | AirLabs `/schedules` | Route departures in the next ~12 h, one row per operating flight |
 | `get_api_usage` | local | Calls used this month against each provider's budget |
-| `search_policies` | local index | RAG over airline and DGCA pages; see [rag.md](rag.md) |
-| `list_policy_sources` | local | Sources, fetch dates, age, stale warnings |
+| `search_policies` | local index | RAG over airline and DGCA pages, plus `coverage` (which asked-about airlines are indexed); see [rag.md](rag.md) |
+| `list_policy_sources` | local | Sources, whether each is indexed (and how to add it), fetch dates, age, stale warnings |
 | `get_travel_preferences` | local | Saved defaults |
 | `update_travel_preferences` | local | Partial update, `clear` to reset, validated, change log kept |
 | `get_booking_options` | SerpApi (booking token) | Sellers (airline direct first), fare types with prices, and the redirect URL plus form data for one itinerary. Costs 1 search, so it's meant for user clicks. Links last about 10 min |
