@@ -21,14 +21,16 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 | `pyproject.toml`, `uv.lock` | Package definition (CLIs `travel-mcp`, `travel-rag`) and pinned dependencies |
 | `README.md` | Component readme and Claude Desktop config |
 | `src/travel_mcp/server.py` | MCP tool definitions, input validation, service wiring (`build_server`, `build_services`) |
-| `src/travel_mcp/config.py` | `Settings`: keys from the repo-root `.env`, budgets, TTLs, env overrides |
+| `src/travel_mcp/__init__.py` | `__version__` from package metadata (`pyproject.toml` is the only place it's written) |
+| `src/travel_mcp/config.py` | Checkout vs installed mode: data dir, policy pages dir, `.env` (checkout only); `Settings`: keys, budgets, TTLs, env overrides |
 | `src/travel_mcp/models.py` | Pydantic output models (itineraries, status, policy passages, quotas) |
 | `src/travel_mcp/cache.py` | `Store`: SQLite TTL cache and per-provider monthly usage counter; `QuotaExceeded` |
 | `src/travel_mcp/preferences.py` | Preferences model, validated partial updates, JSON store with change history |
 | `src/travel_mcp/providers/base.py` | Provider protocols and `CachedHTTP` (cache → budget → call → count → cache) |
 | `src/travel_mcp/providers/serpapi.py` | Google Flights search via SerpApi; `parse_search`, `max_price` filtering and notes |
 | `src/travel_mcp/providers/airlabs.py` | Day-of-travel status via AirLabs; codeshare collapsing |
-| `src/travel_mcp/rag/sources.py` | Loads `rag/sources.yaml`; freshness helpers (60-day staleness) |
+| `src/travel_mcp/rag/sources.py` | Loads `sources.yaml` (package data, next to it); freshness helpers (60-day staleness) |
+| `src/travel_mcp/rag/sources.yaml` | Official airline and DGCA sources (`url`, `file`, or both; `note`). Package data, the only copy |
 | `src/travel_mcp/rag/extract.py` | HTML/PDF → markdown (tables, tabs, accordions); `EXTRACTOR_VERSION` |
 | `src/travel_mcp/rag/ingest.py` | Fetch or read sources, block-page checks, dated snapshots, re-extraction |
 | `src/travel_mcp/rag/chunk.py` | Heading-aware chunking; tables split with the header repeated |
@@ -42,7 +44,6 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 
 | Path | Purpose |
 |---|---|
-| `sources.yaml` | Official IndiGo, Air India, Akasa and DGCA sources (`url`, `file`, or both; `note`) |
 | `README.md` | How to ingest, query and refresh |
 | `manual/.gitkeep` | Keeps the folder for browser-saved pages and PDFs (contents gitignored) |
 

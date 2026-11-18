@@ -32,7 +32,7 @@ python -m uv run python scripts/smoke_live.py      # 2 real API calls
 
 ## 3. Policy knowledge base
 
-Save the 6 IndiGo and Air India pages listed in `rag/sources.yaml` from a browser (Ctrl+S,
+Save the 6 IndiGo and Air India pages listed in `mcp-server/src/travel_mcp/rag/sources.yaml` from a browser (Ctrl+S,
 "Webpage, HTML only") into `rag/manual/` using the filenames given there. Then:
 
 ```powershell

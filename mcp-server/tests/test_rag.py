@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 import httpx
 import pytest
@@ -343,3 +344,13 @@ def test_robots_rule_for_our_agent_name_is_honoured(tmp_path):
     src = Source(id="x", airline="QP", title="x", url="https://example.com/baggage")
     with pytest.raises(PermissionError, match="robots.txt"):
         fetch_source(src, tmp_path, client)
+
+
+def test_sources_yaml_is_package_data():
+    from travel_mcp.rag import sources
+
+    assert sources.SOURCES_FILE.parent == Path(sources.__file__).parent
+    loaded = load_sources()
+    assert {s.airline for s in loaded} >= {"6E", "AI", "IX", "QP", "SG", "9I", "DGCA"}
+    manual = next(s for s in loaded if s.file)
+    assert manual.file_path().is_relative_to(sources.RAG_DIR.resolve())

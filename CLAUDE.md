@@ -28,7 +28,8 @@ server design, RAG, agent construction and evals. Full docs are in `docs/` (star
 mcp-server/   travel_mcp: server.py (tools), providers/ (serpapi, airlabs, base CachedHTTP),
               cache.py (SQLite TTL + quota), preferences.py, models.py, rag/ (extract, chunk,
               ingest, index, cli). CLIs: travel-mcp, travel-rag
-rag/          sources.yaml (committed); manual/ + snapshots/ (gitignored captured pages)
+rag/          manual/ + snapshots/ (gitignored captured pages); the source list is package data:
+              mcp-server/src/travel_mcp/rag/sources.yaml
 agent/        travel_agent: runner.py, guard.py, hooks.py (guard+timing+events), activity.py (labels),
               prompts.py, trace.py, web.py (FastAPI WS + REST), ui_tools.py (show_flight_cards, web mode),
               mcp_bridge.py (direct MCP client for UI actions), cli.py, evals/, kafka/ (optional event stream:

@@ -45,7 +45,7 @@
 
 | To add… | Do this |
 |---|---|
-| A policy source | Add an entry to `rag/sources.yaml` (`file:` too if the site blocks bots), `travel-rag ingest`, check with `travel-rag query` |
+| A policy source | Add an entry to `mcp-server/src/travel_mcp/rag/sources.yaml` (`file:` too if the site blocks bots), `travel-rag ingest`, check with `travel-rag query` |
 | An MCP tool | Define it in `server.py` with annotations and validation, add a model in `models.py`, add tests, add it to `TRAVEL_TOOLS` in `agent/config.py` and a label in `activity.py` |
 | A flight provider | Implement the protocol in `providers/base.py`, wire it in `build_services`, record fixtures |
 | An eval case | Add it to `evals/cases.yaml` (relative dates, a `why`), check it with `travel-eval --list`, run it with `--only <id>` |

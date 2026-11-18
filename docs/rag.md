@@ -4,7 +4,7 @@ This answers questions like "what does cancelling an IndiGo Saver fare cost 2 da
 compensation am I owed for denied boarding?" from **official sources only**, with citations and
 capture dates.
 
-## Sources (`rag/sources.yaml`)
+## Sources (`mcp-server/src/travel_mcp/rag/sources.yaml`)
 
 | Airline | Pages | How captured |
 |---|---|---|

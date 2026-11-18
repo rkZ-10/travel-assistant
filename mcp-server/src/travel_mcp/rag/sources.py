@@ -8,7 +8,7 @@ from pydantic import BaseModel, model_validator
 
 from ..config import RAG_DIR
 
-SOURCES_FILE = RAG_DIR / "sources.yaml"
+SOURCES_FILE = Path(__file__).with_name("sources.yaml")  # package data, ships in the wheel
 SNAPSHOT_DIR = RAG_DIR / "snapshots"
 
 AIRLINE_NAMES = {

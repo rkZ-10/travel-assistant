@@ -32,7 +32,7 @@ Python MCP SDK v2 (`MCPServer`) over stdio.
 
 ## Policy RAG
 
-Sources are listed in [`../rag/sources.yaml`](../rag/sources.yaml) (official airline pages + DGCA CARs).
+Sources are listed in [`src/travel_mcp/rag/sources.yaml`](src/travel_mcp/rag/sources.yaml) (official airline pages + DGCA CARs).
 
 - **Ingest** (`travel-rag ingest`): fetch each source → save a dated snapshot in `rag/snapshots/` →
   extract to markdown, keeping fee **tables** as rows → split into chunks by heading, each keeping its

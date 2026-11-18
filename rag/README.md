@@ -3,7 +3,8 @@
 Inputs for the `search_policies` MCP tool. The code is in
 `mcp-server/src/travel_mcp/rag/`.
 
-- `sources.yaml`: which official pages and PDFs to index. Edit this file to add or remove sources.
+- The list of official pages and PDFs to index is package data:
+  [`mcp-server/src/travel_mcp/rag/sources.yaml`](../mcp-server/src/travel_mcp/rag/sources.yaml). Edit it to add or remove sources.
 - `manual/` (gitignored): pages and PDFs you save yourself, referenced with `file:` entries. IndiGo
   and Air India don't answer non-browser clients, so their sources have both `url:` (cited) and
   `file:` (indexed). Open each URL in a browser, save it with Ctrl+S as "Webpage, HTML only" under

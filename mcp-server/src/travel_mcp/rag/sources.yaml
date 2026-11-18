@@ -1,6 +1,7 @@
 # Policy sources for search_policies. Official pages only.
 # Each entry: id, airline (IATA code, or DGCA for regulations), title, and url, file, or both.
-# `file:` paths are relative to this folder — use rag/manual/ for pages and PDFs you save yourself.
+# `file:` paths are relative to the policy pages folder: <repo>/rag in a checkout, <data dir>/rag when
+# installed (TRAVEL_MCP_RAG_DIR overrides). Save pages and PDFs yourself into its manual/ subfolder.
 # With both url and file, the saved file is indexed and the url is cited. IndiGo and Air India
 # don't answer non-browser clients, so save those pages from a browser (Ctrl+S, "Webpage, HTML only").
 # ingest honours robots.txt: a URL the site disallows for bots must be saved by hand instead.
