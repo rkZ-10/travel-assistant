@@ -92,8 +92,8 @@ The name is generic, though. Alternatives, also 404 today: `india-flights-mcp`, 
 - **`requires-python = ">=3.10"`** but only 3.12 is used day to day. Current numpy needs ≥3.12 and onnxruntime ≥3.11,
   so 3.10 resolves to older pins. Suggest `>=3.11` (or `>=3.12`) and a test run on the lowest supported version.
 - **Server version** is hard-coded `"0.1.0"` in `build_server` and in `pyproject.toml`. Read it from package metadata.
-- **Ingest User-Agent** says `(personal, non-commercial)`. That stays true for each user's own install, but the
-  `Mozilla/... Chrome/128.0` prefix sits uneasily with the "no browser-spoofing" rule. Worth trimming before distribution.
+- **Ingest User-Agent** started with a `Mozilla/... Chrome/128.0` browser string, which sat uneasily with the
+  "no browser-spoofing" rule. Fixed in Phase 1: `india-flights-mcp/<version> (+repo URL)`.
 
 ## Decisions (owner, 2026-11-18)
 

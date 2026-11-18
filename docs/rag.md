@@ -18,7 +18,8 @@ capture dates.
 
 Not covered (the agent says so instead of guessing): Star Air, Fly91.
 
-`ingest` honours each site's robots.txt (agent name `travel-assistant-rag`). If a site disallows
+`ingest` identifies itself as `india-flights-mcp/<version> (+https://github.com/rkZ-10/travel-assistant)`
+and honours each site's robots.txt (agent name `india-flights-mcp`). If a site disallows
 bots for a URL, the fetch stops before requesting the page and says to save it from a browser and
 add a `file:` entry. Manual saves are a person reading a public page, which robots.txt doesn't
 cover.

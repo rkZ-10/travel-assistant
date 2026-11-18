@@ -12,14 +12,15 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 
+from .. import DIST_NAME, __version__
 from .extract import EXTRACTOR_VERSION, html_to_markdown, pdf_to_markdown
 from .sources import SNAPSHOT_DIR, Source
 
-UA = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/128.0 Safari/537.36 travel-assistant-rag/0.1 (personal, non-commercial)"
-)
-ROBOTS_AGENT = "travel-assistant-rag"
+REPO_URL = "https://github.com/rkZ-10/travel-assistant"
+# Honest User-Agent: who we are and where to read about it. No browser string; sites that only
+# answer browsers are saved by hand instead (see sources.yaml).
+UA = f"{DIST_NAME}/{__version__} (+{REPO_URL})"
+ROBOTS_AGENT = DIST_NAME  # the product token above, so robots.txt rules for it apply
 MIN_TEXT = 300  # less than this after extraction usually means a JS-only shell or block page
 
 # Phrases from bot walls, CDN challenges and consent screens. Only checked near the top of the
@@ -104,6 +105,10 @@ def _extract(raw: bytes, content_type: str, hint: str) -> tuple[str, str | None,
     return md, title, "text/html"
 
 
+def make_client() -> httpx.Client:
+    return httpx.Client(timeout=45, follow_redirects=True, headers={"User-Agent": UA})
+
+
 class RobotsDisallowed(PermissionError):
     pass
 
@@ -136,7 +141,7 @@ def fetch_source(
         hint = str(path)
     else:
         own = client is None
-        client = client or httpx.Client(timeout=45, follow_redirects=True, headers={"User-Agent": UA})
+        client = client or make_client()
         try:
             if not robots_allowed(source.url, client):  # type: ignore[arg-type]
                 raise RobotsDisallowed(

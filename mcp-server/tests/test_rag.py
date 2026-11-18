@@ -320,3 +320,26 @@ def test_table_inside_list_item_stays_a_table():
             "<tr><td>Before 96 hours</td><td>3999</td></tr></table></li><li>Other rule</li></ul></body></html>")
     md, _ = html_to_markdown(html)
     assert "| Before 96 hours | 3999 |" in md and "- Cancellation fees:" in md and "- Other rule" in md
+
+
+def test_user_agent_is_honest():
+    from travel_mcp import __version__
+    from travel_mcp.rag.ingest import ROBOTS_AGENT, UA, make_client
+
+    assert UA == f"india-flights-mcp/{__version__} (+https://github.com/rkZ-10/travel-assistant)"
+    assert not any(b in UA for b in ("Mozilla", "Chrome", "Safari", "AppleWebKit"))
+    assert UA.startswith(ROBOTS_AGENT + "/")
+    with make_client() as c:
+        assert c.headers["User-Agent"] == UA
+
+
+def test_robots_rule_for_our_agent_name_is_honoured(tmp_path):
+    def handler(req):
+        if req.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: india-flights-mcp\nDisallow: /\n")
+        return httpx.Response(200, content=HTML.encode(), headers={"content-type": "text/html"})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    src = Source(id="x", airline="QP", title="x", url="https://example.com/baggage")
+    with pytest.raises(PermissionError, match="robots.txt"):
+        fetch_source(src, tmp_path, client)
