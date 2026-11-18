@@ -62,9 +62,12 @@ plane). `collapse_codeshares` merges them into the operating flight's `marketed_
 
 ## Environment overrides
 
+The server runs in one of two modes. **Checkout** (from this repo) reads keys from `<repo>/.env`. **Installed** (from a wheel, e.g. `uvx`) takes keys from the environment its MCP client passes, and keeps its data outside the package so quota counts survive reinstalls.
+
 | Variable | Default | Used for |
 |---|---|---|
-| `TRAVEL_MCP_DATA_DIR` | `<repo>/.data` | Where the cache, index, models and preferences live |
+| `TRAVEL_MCP_DATA_DIR` | `<repo>/.data` in a checkout; the per-user data dir when installed (`%LOCALAPPDATA%\india-flights-mcp`, `~/.local/share/india-flights-mcp`, `~/Library/Application Support/india-flights-mcp`) | Where the cache, quota counts, index, models and preferences live |
+| `TRAVEL_MCP_RAG_DIR` | `<repo>/rag` in a checkout; `<data dir>/rag` when installed | Policy snapshots and hand-saved pages (`manual/`) |
 | `TRAVEL_MCP_PREFS_DIR` | data dir | Evals give each case its own preferences |
 | `TRAVEL_MCP_SEARCH_TTL` | 1200 | 20 min, so a reused result still has 10+ min left on its ~30-min booking links. Evals pin results for 24 h |
 | `SERPAPI_MONTHLY_BUDGET` / `AIRLABS_MONTHLY_BUDGET` | 250 / 1000 | Change if you upgrade a plan |

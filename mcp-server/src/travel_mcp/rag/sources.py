@@ -6,9 +6,8 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, model_validator
 
-from ..config import REPO_ROOT
+from ..config import RAG_DIR
 
-RAG_DIR = REPO_ROOT / "rag"
 SOURCES_FILE = RAG_DIR / "sources.yaml"
 SNAPSHOT_DIR = RAG_DIR / "snapshots"
 

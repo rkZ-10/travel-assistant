@@ -1,0 +1,63 @@
+"""Where files live: running from a checkout vs installed from a wheel."""
+from pathlib import Path
+
+from travel_mcp.config import (
+    CHECKOUT_ROOT, PACKAGE_DIR, find_checkout, resolve_data_dir, resolve_rag_dir,
+)
+
+
+def make_checkout(tmp_path: Path) -> Path:
+    pkg = tmp_path / "repo" / "mcp-server" / "src" / "travel_mcp"
+    pkg.mkdir(parents=True)
+    (tmp_path / "repo" / "mcp-server" / "pyproject.toml").write_text("[project]\n")
+    return pkg
+
+
+def make_installed(tmp_path: Path) -> Path:
+    pkg = tmp_path / "venv" / "Lib" / "site-packages" / "travel_mcp"
+    pkg.mkdir(parents=True)
+    return pkg
+
+
+def test_tests_run_from_a_checkout():
+    assert CHECKOUT_ROOT == PACKAGE_DIR.parents[2]
+    assert (CHECKOUT_ROOT / "mcp-server" / "pyproject.toml").is_file()
+
+
+def test_checkout_detected_only_for_the_src_layout(tmp_path):
+    assert find_checkout(make_checkout(tmp_path)) == tmp_path / "repo"
+    assert find_checkout(make_installed(tmp_path)) is None
+
+
+def test_checkout_mode_uses_repo_dirs(tmp_path):
+    root = find_checkout(make_checkout(tmp_path))
+    assert resolve_data_dir({}, root) == root / ".data"
+    assert resolve_rag_dir({}, root) == root / "rag"
+
+
+def test_checkout_keeps_repo_rag_dir_when_data_dir_is_overridden(tmp_path):
+    root = find_checkout(make_checkout(tmp_path))
+    env = {"TRAVEL_MCP_DATA_DIR": str(tmp_path / "elsewhere")}
+    assert resolve_data_dir(env, root) == tmp_path / "elsewhere"
+    assert resolve_rag_dir(env, root) == root / "rag"
+
+
+def test_installed_mode_uses_the_user_data_dir(tmp_path):
+    assert find_checkout(make_installed(tmp_path)) is None
+    data = resolve_data_dir({}, None)
+    assert data.name == "india-flights-mcp"
+    assert "site-packages" not in data.parts
+    assert resolve_rag_dir({}, None) == data / "rag"
+
+
+def test_installed_mode_overrides(tmp_path):
+    env = {"TRAVEL_MCP_DATA_DIR": str(tmp_path / "d")}
+    assert resolve_data_dir(env, None) == tmp_path / "d"
+    assert resolve_rag_dir(env, None) == tmp_path / "d" / "rag"
+    env["TRAVEL_MCP_RAG_DIR"] = str(tmp_path / "pages")
+    assert resolve_rag_dir(env, None) == tmp_path / "pages"
+
+
+def test_blank_override_is_ignored(tmp_path):
+    root = find_checkout(make_checkout(tmp_path))
+    assert resolve_data_dir({"TRAVEL_MCP_DATA_DIR": "  "}, root) == root / ".data"

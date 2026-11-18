@@ -1,13 +1,67 @@
-"""Settings loaded from the repo-root .env (python-dotenv handles Windows CRLF)."""
+"""Settings and where files live.
+
+Two modes:
+- **checkout**: running from this repo (editable install). Data in `<repo>/.data`, policy pages in
+  `<repo>/rag`, keys from `<repo>/.env` (python-dotenv handles Windows CRLF).
+- **installed**: from a wheel (pip, uvx, an MCP client). Data in the per-user data dir
+  (`platformdirs`), policy pages in `<data dir>/rag`, keys from the environment the client passes.
+
+`TRAVEL_MCP_DATA_DIR` and `TRAVEL_MCP_RAG_DIR` override either mode.
+"""
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
+from platformdirs import user_data_dir
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+from . import DIST_NAME
+
+PACKAGE_DIR = Path(__file__).resolve().parent
+
+
+def find_checkout(package_dir: Path = PACKAGE_DIR) -> Path | None:
+    """The repo root if this package is the source tree in a checkout (src layout), else None."""
+    root = package_dir.parents[2] if len(package_dir.parents) > 2 else None
+    if root and (root / "mcp-server" / "pyproject.toml").is_file() and package_dir == (
+        root / "mcp-server" / "src" / "travel_mcp"
+    ):
+        return root
+    return None
+
+
+CHECKOUT_ROOT = find_checkout()
+
+
+def load_env_file(checkout: Path | None = CHECKOUT_ROOT) -> None:
+    """Read <repo>/.env in a checkout. Installed copies get keys from the MCP client's env."""
+    if checkout:
+        load_dotenv(checkout / ".env")
+
+
+def resolve_data_dir(env: Mapping[str, str] = os.environ, checkout: Path | None = CHECKOUT_ROOT) -> Path:
+    if p := (env.get("TRAVEL_MCP_DATA_DIR") or "").strip():
+        return Path(p)
+    if checkout:
+        return checkout / ".data"
+    return Path(user_data_dir(DIST_NAME, appauthor=False))
+
+
+def resolve_rag_dir(env: Mapping[str, str] = os.environ, checkout: Path | None = CHECKOUT_ROOT) -> Path:
+    """Snapshots and hand-saved pages (`manual/`). In a checkout this stays `<repo>/rag` even when
+    TRAVEL_MCP_DATA_DIR points elsewhere, so a temporary data dir doesn't lose the policy pages."""
+    if p := (env.get("TRAVEL_MCP_RAG_DIR") or "").strip():
+        return Path(p)
+    if checkout:
+        return checkout / "rag"
+    return resolve_data_dir(env, checkout) / "rag"
+
+
+load_env_file()  # before the RAG paths are resolved, so .env can set TRAVEL_MCP_RAG_DIR too
+RAG_DIR = resolve_rag_dir()
 
 
 @dataclass(frozen=True)
@@ -29,17 +83,16 @@ class Settings:
 
     @classmethod
     def load(cls) -> "Settings":
-        load_dotenv(REPO_ROOT / ".env")
+        load_env_file()
 
         def clean(name: str) -> str | None:
             value = (os.getenv(name) or "").strip()
             return value or None
 
-        data_dir = Path(os.getenv("TRAVEL_MCP_DATA_DIR") or REPO_ROOT / ".data")
         return cls(
             serpapi_key=clean("SERPAPI_KEY"),
             airlabs_key=clean("AIRLABS_API_KEY"),
-            data_dir=data_dir,
+            data_dir=resolve_data_dir(),
             serpapi_monthly_budget=int(os.getenv("SERPAPI_MONTHLY_BUDGET", 250)),
             airlabs_monthly_budget=int(os.getenv("AIRLABS_MONTHLY_BUDGET", 1000)),
             prefs_dir=Path(p) if (p := os.getenv("TRAVEL_MCP_PREFS_DIR")) else None,
