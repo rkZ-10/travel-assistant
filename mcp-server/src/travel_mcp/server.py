@@ -22,6 +22,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from . import __version__
 from .cache import QuotaExceeded, Store
 from .config import Settings
 from .models import (
@@ -113,7 +114,7 @@ def build_server(services: Services | None = None) -> MCPServer:
     svc = services or build_services()
     mcp = MCPServer(
         name="travel-assistant",
-        version="0.1.0",
+        version=__version__,
         instructions=(
             "Flight tools for an Indian travel assistant. At the start of a trip request, call "
             "get_travel_preferences and apply them (home airport as default origin, airlines, "

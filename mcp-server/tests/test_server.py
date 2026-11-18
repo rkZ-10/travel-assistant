@@ -117,3 +117,11 @@ async def test_search_policies_over_mcp(settings, store, tmp_path):
     assert top["airline"] == "QP" and "15 kg" in top["text"]
     assert top["fetched_on"] == "2026-10-02" and top["url"].startswith("https://")
     assert top["stale_warning"] is None or "days ago" in top["stale_warning"]
+
+
+async def test_server_version_comes_from_package_metadata(settings, store):
+    from importlib.metadata import version
+
+    srv, *_ = server(settings, store)
+    async with Client(srv) as c:
+        assert c.server_info.version == version("india-flights-mcp")
