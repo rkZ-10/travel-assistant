@@ -1,99 +1,158 @@
-# travel-mcp
+# india-flights-mcp
 
-> Full documentation: [docs/mcp-server.md](../docs/mcp-server.md) and [docs/rag.md](../docs/rag.md).
+<!-- mcp-name: io.github.rkZ-10/india-flights-mcp -->
 
-MCP server for the Travel Assistant: flight **search** with live fares for Indian routes,
-**day-of-travel status**, **airline policy RAG**, and saved **travel preferences**. It uses the
-Python MCP SDK v2 (`MCPServer`) over stdio.
+An [MCP](https://modelcontextprotocol.io) server for **Indian domestic flights**: live fares, day-of-travel
+flight status, airline fare rules and DGCA passenger rights with citations, and your saved travel preferences.
+It runs on your own computer, over stdio, with your own free API keys. Use it from Claude Desktop, Claude Code or any
+other MCP client.
 
-| Tool | Source | Use it for |
+A personal portfolio project, not affiliated with any airline, Google, SerpApi, AirLabs or DGCA. Source and full
+documentation: [github.com/rkZ-10/travel-assistant](https://github.com/rkZ-10/travel-assistant).
+
+## What it does
+
+| Tool | Backed by | Use it for |
 |---|---|---|
-| `search_flights` | Google Flights via SerpApi | Fares on a future date: one-way or round trip, filters for class, nonstop, airlines, max price |
-| `get_flight_status` | AirLabs | Delay, gate and terminal for a flight in the next ~12 h. Codeshare numbers resolve to the operating flight |
-| `get_route_departures` | AirLabs | What's leaving on a route in the next ~12 h, one row per operating flight |
-| `get_api_usage` | local | Calls used this month vs. budget |
-| `search_policies` | local index (RAG) | Baggage, fare types, change and cancellation fees, refunds, DGCA compensation. Returns cited passages with fetch dates, and says when an airline asked about isn't indexed |
-| `list_policy_sources` | local | What's indexed, how to add what isn't, and when each source was fetched |
-| `get_travel_preferences` | local | Saved defaults: home airport, airlines, stops, departure window, seat, budget… |
-| `update_travel_preferences` | local | Change them (partial update, `clear` to reset). Every change is logged |
+| `search_flights` | Google Flights via SerpApi | Fares on a future date: one-way or round trip, class, nonstop, airlines, max price. Prices in INR |
+| `get_booking_options` | SerpApi | Sellers and fare types for one itinerary, with a link to book on the seller's site |
+| `get_flight_status` | AirLabs | Delay, gate and terminal for a flight in the next ~12 hours |
+| `get_route_departures` | AirLabs | What's leaving on a route in the next ~12 hours |
+| `get_api_usage` | local | API calls used this month against your budget |
+| `search_policies` | local index | Baggage, fare types, change and cancellation fees, refunds, DGCA compensation: cited passages with the date each page was captured, and which airlines aren't covered |
+| `list_policy_sources` | local | Which policy pages are indexed, when they were captured, and how to add the rest |
+| `get_travel_preferences` / `update_travel_preferences` | local | Your defaults: home airport, airlines to prefer or avoid, stops, departure window, budget… |
 
-## Design notes
+It also offers a `plan_trip` prompt, and tells the model how to use the tools well: answer fare rules only from the
+cited passages, say when an airline isn't covered, never invent prices or fees, and save preferences only with your
+agreement. Nothing is booked: booking links open the seller's own site.
 
-- **Provider interfaces** (`providers/base.py`). The tools depend on `FlightSearchProvider` and
-  `FlightStatusProvider`, not on a vendor, so you can swap SerpApi for Travelpayouts with no tool changes.
-- **Quota-aware HTTP.** Each request goes: cache → budget check → call → count → cache. Free plans are
-  small (SerpApi about 250/month, AirLabs 1,000/month), so calls stop at 90 % of the budget and cache
-  hits are free. Results are cached in SQLite in `../.data/` (search 20 min, status 5 min).
-- **Codeshare collapsing.** About 2/3 of AirLabs rows on Indian routes are foreign codeshares
-  (JL/QF/VS numbers on an IndiGo plane). These are merged into the operating flight's `marketed_as` list.
-- **Validation before spending quota.** IATA codes, dates (IST, not in the past, return ≥ outbound),
-  and airline codes are checked before any API call. Failures come back as readable tool errors.
-- **Compact outputs** (`models.py`). Tool results go into an LLM's context, so they're trimmed and typed.
+## Install
 
-## Policy RAG
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) (it fetches Python 3.12+ if needed). Nothing
+else to install: `uvx india-flights-mcp` downloads and runs the server. To check it installs:
 
-Sources are listed in [`src/travel_mcp/rag/sources.yaml`](src/travel_mcp/rag/sources.yaml) (official airline pages + DGCA CARs).
-
-- **Ingest** (`travel-rag ingest`): fetch each source → save a dated snapshot in `rag/snapshots/` →
-  extract to markdown, keeping fee **tables** as rows → split into chunks by heading, each keeping its
-  heading path (`Fees and Charges > Domestic… > Saver fare`).
-- **Index** (`.data/policies.sqlite3`): SQLite FTS5 for exact terms ("Flexi Plus", "4,299") plus
-  local `bge-small-en-v1.5` embeddings (fastembed/ONNX, no API key) for paraphrases, fused with
-  Reciprocal Rank Fusion. Each chunk is embedded with a contextual header (airline, page, section).
-- **Answering**: passages carry source, URL, `fetched_on` and caveats (e.g. "superseded"), and the
-  server tells the model to answer only from them. Airline filters always keep DGCA rules unless
-  `include_regulations=false`.
-
-```powershell
-uv run travel-rag ingest          # first run also downloads the embedding model (~70 MB) into .data/models
-uv run travel-rag query "IndiGo Saver cancellation fee 2 days before" --airline 6E
+```shell
+uvx india-flights-mcp --version
 ```
 
-## Preferences
+Run without options, it waits for an MCP client on stdin; your client starts it for you (below).
 
-Stored in `.data/preferences.json` (gitignored, human-editable), with a change log in
-`.data/preferences_history.jsonl`. The model reads them at the start of a trip request and saves
-lasting ones when you say things like "always nonstop" or "stop suggesting SpiceJet".
+(`pip install india-flights-mcp` also works; it provides the same `india-flights-mcp` command plus `travel-mcp`
+and `travel-rag`.)
 
-## Setup (Windows)
+## API keys (free plans)
 
-API keys go in the repo-root `.env` (see `../.env.example`).
+| Variable | Needed for | Get one | Free plan (at the time of writing) |
+|---|---|---|---|
+| `SERPAPI_KEY` | `search_flights`, `get_booking_options` | [serpapi.com](https://serpapi.com) | ~250 searches a month |
+| `AIRLABS_API_KEY` | `get_flight_status`, `get_route_departures` (optional) | [airlabs.co](https://airlabs.co) | ~1,000 requests a month |
 
-With [uv](https://docs.astral.sh/uv/):
+The server counts your calls and **stops at 90 % of each monthly budget**, so a free plan isn't overrun. Results are
+cached (searches 20 minutes, status 5 minutes), and cached answers are free; `get_api_usage` shows what's left. On a
+bigger plan, raise the budgets with `SERPAPI_MONTHLY_BUDGET` and `AIRLABS_MONTHLY_BUDGET`. Without a key, the tools
+that need it say so and the others keep working.
 
-```powershell
-cd path\to\travel-assistant\mcp-server
-uv sync --extra dev
-uv run pytest                       # offline tests, no API calls
-uv run python scripts/smoke_live.py # 2 real API calls
-```
+Keys go in the `env` block of your MCP client's config (below). They're only sent to SerpApi and AirLabs.
 
-Or with plain pip. Use an editable install: the server finds `.env` relative to the source tree.
+## Claude Desktop
 
-```powershell
-python -m venv .venv
-.venv\Scripts\pip install -e ".[dev]"
-.venv\Scripts\python -m pytest
-```
-
-## Connect to Claude Desktop
-
-Add this to `claude_desktop_config.json`, then fully quit and reopen Claude:
+Open **Settings → Developer → Edit Config** and add this to `claude_desktop_config.json`, then fully quit and reopen
+Claude:
 
 ```json
 {
   "mcpServers": {
-    "travel-assistant": {
-      "command": "uv",
-      "args": ["--directory", "C:\\path\\to\\travel-assistant\\mcp-server", "run", "travel-mcp"]
+    "india-flights": {
+      "command": "uvx",
+      "args": ["india-flights-mcp"],
+      "env": {
+        "SERPAPI_KEY": "your-serpapi-key",
+        "AIRLABS_API_KEY": "your-airlabs-key"
+      }
     }
   }
 }
 ```
 
-With a pip venv, use `"command": "C:\\path\\to\\travel-assistant\\mcp-server\\.venv\\Scripts\\travel-mcp.exe"` and no args.
+If Claude reports it can't find `uvx`, put its full path in `command` (run `where uvx` on Windows or `which uvx` on
+macOS and Linux to find it).
 
-## Tests
+## Claude Code
 
-`tests/fixtures/` has trimmed and full real recordings from AirLabs and SerpApi (keys and IP/geo data scrubbed), plus a synthetic SerpApi fixture used by the unit tests.
-Run `scripts/smoke_live.py --record` to refresh the real recordings.
+```shell
+claude mcp add india-flights --scope user \
+  --env SERPAPI_KEY=your-serpapi-key --env AIRLABS_API_KEY=your-airlabs-key \
+  -- uvx india-flights-mcp
+```
+
+`--scope user` makes it available in every project; leave it out to add it to the current project only. Check it
+with `claude mcp list`.
+
+## First run: build the policy index
+
+Fare-rule and refund answers come from a local index of official airline pages and DGCA rules. It starts empty.
+Build it once:
+
+```shell
+uvx --from india-flights-mcp travel-rag ingest
+uvx --from india-flights-mcp travel-rag sources
+```
+
+The first `ingest` downloads the embedding model, **about 70 MB**, which then runs locally (no API key, nothing
+sent anywhere). The first install of the server itself is also a few hundred MB of dependencies (ONNX Runtime, NumPy).
+Re-run `ingest` every month or two; answers warn when a page was captured more than 60 days ago.
+
+## Which airlines are covered
+
+| Airline | How its pages get into the index |
+|---|---|
+| Akasa Air, Alliance Air, DGCA rules | Fetched automatically by `ingest` |
+| IndiGo (4 pages), Air India (2), Air India Express (2), SpiceJet (1) | **Saved by hand from a browser**: these sites block automated clients, disallow them in robots.txt, or build the page with JavaScript |
+| Star Air, Fly91 | Not covered yet. The server says so instead of guessing |
+
+To add the hand-saved pages, run `uvx --from india-flights-mcp travel-rag sources`. For each missing page it prints
+the URL and the exact file path to save it as, in your policy pages folder (see below). Open the URL in a browser and save it with **Ctrl+S**:
+
+- most pages: **"Webpage, HTML only"**;
+- Air India Express's baggage FAQ: **"Webpage, Complete"** (the page is built by JavaScript);
+- Air India Express's fees: the PDF itself;
+- SpiceJet's terms: "HTML only", or "Webpage, Complete" if `ingest` says the page is empty.
+
+Then run `travel-rag ingest` again (with the same `uvx --from india-flights-mcp` prefix). The fetcher identifies itself honestly as `india-flights-mcp` and respects
+robots.txt; it never pretends to be a browser. Saved pages stay on your computer.
+
+The DGCA refund rules in the index are the 2019 version, which DGCA revised in March 2026. Answers flag this.
+
+## Where your data is stored
+
+Everything stays in a per-user folder:
+
+| System | Folder |
+|---|---|
+| Windows | `%LOCALAPPDATA%\india-flights-mcp` |
+| macOS | `~/Library/Application Support/india-flights-mcp` |
+| Linux | `~/.local/share/india-flights-mcp` (or `$XDG_DATA_HOME/india-flights-mcp`) |
+
+It holds the API cache and monthly call counts (`travel_mcp.sqlite3`), the policy index (`policies.sqlite3`), the
+embedding model (`models/`), your preferences (`preferences.json`, with a change log), and the policy pages folder
+(`rag/`: `snapshots/` from `ingest`, `manual/` for pages you save). Set `TRAVEL_MCP_DATA_DIR` to use a different
+folder, or `TRAVEL_MCP_RAG_DIR` to move just the policy pages. Delete the folder to start fresh.
+
+## Limits
+
+- Fares come from Google Flights through SerpApi and can differ from the airline's own site. A search price usually
+  means the airline's basic fare; the exact fare type shows when you book.
+- Flight status covers roughly the next 12 hours only.
+- Policy answers are only as current as the pages you captured, and only cover the airlines listed above.
+
+## More
+
+- [MCP server documentation](https://github.com/rkZ-10/travel-assistant/blob/master/docs/mcp-server.md): tools, quotas,
+  validation, configuration
+- [Policy index (RAG)](https://github.com/rkZ-10/travel-assistant/blob/master/docs/rag.md): sources, extraction,
+  retrieval, freshness
+- [Developing from a checkout](https://github.com/rkZ-10/travel-assistant/blob/master/docs/setup.md)
+- [Issues](https://github.com/rkZ-10/travel-assistant/issues)
+
+MIT licence.

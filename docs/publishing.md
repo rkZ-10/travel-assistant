@@ -1,6 +1,6 @@
 # Publishing travel-mcp
 
-Status: **Phases 1–3 done** (2026-11-29); the PyPI README is next. Goal: other people install the MCP server
+Status: **Phases 1–3 and the PyPI README done** (2026-11-29); the registry entry is next. Goal: other people install the MCP server
 (`mcp-server/`) on their own machine and use it from any MCP client with their own SerpApi/AirLabs keys.
 Nothing is published yet. Section 1 below records what the code did at Phase 0 and what has to change.
 
@@ -149,4 +149,13 @@ Phase 3, build and install test: done (2026-11-29), nothing uploaded.
   `../docs/...`, `../.env.example`, `../.data/`). It needs a standalone version: install, Claude Desktop / Claude Code
   config with keys in `env`, first-run ingest and the ~70 MB model, coverage limits, quotas.
 
-Later phases: package README for PyPI; generate `server.json` with `mcp-publisher init` (the owner logs in and publishes); `.mcpb` with the `uv` server type; then docs and decision 18.
+PyPI README: done (2026-11-29). `mcp-server/README.md` is written for users of the package (uvx install, Claude
+Desktop / Claude Code config with keys in `env`, free key limits, first-run ingest and the ~70 MB model, airline
+coverage and hand-saved pages, data folder, limits). All links are full GitHub URLs; `tests/test_package.py` fails on a
+relative link and checks the `mcp-name: io.github.rkZ-10/india-flights-mcp` marker. `twine check --strict` passes on
+both the wheel and the sdist. Two packaging fixes came with it: an `india-flights-mcp` console script (the package
+only had `travel-mcp`, so `uvx india-flights-mcp` wouldn't have run anything) with `--version` / `--help`, and the
+licence text in the wheel (`mcp-server/LICENSE`, a tested copy of the root one). Developer notes that were in the old
+README live in docs/setup.md, docs/mcp-server.md and docs/development.md.
+
+Later phases: generate `server.json` with `mcp-publisher init` (the owner logs in and publishes); `.mcpb` with the `uv` server type; then docs and decision 18.

@@ -18,8 +18,9 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 
 | Path | Purpose |
 |---|---|
-| `pyproject.toml`, `uv.lock` | Package definition (CLIs `travel-mcp`, `travel-rag`) and pinned dependencies |
-| `README.md` | Component readme and Claude Desktop config |
+| `pyproject.toml`, `uv.lock` | Package `india-flights-mcp` (CLIs `india-flights-mcp` = `travel-mcp`, and `travel-rag`) and pinned dependencies |
+| `README.md` | The PyPI page for users: install with uvx, Claude Desktop / Claude Code config, keys, first-run ingest, coverage, data folder. Absolute links only; carries the registry `mcp-name` line |
+| `LICENSE` | Copy of the repo root licence so the wheel ships it (`tests/test_package.py` keeps them identical) |
 | `src/travel_mcp/server.py` | MCP tool definitions, input validation, service wiring (`build_server`, `build_services`) |
 | `src/travel_mcp/__init__.py` | `__version__` from package metadata (`pyproject.toml` is the only place it's written) |
 | `src/travel_mcp/config.py` | Checkout vs installed mode: data dir, policy pages dir, `.env` (checkout only); `Settings`: keys, budgets, TTLs, env overrides |
@@ -39,7 +40,7 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 | `src/travel_mcp/rag/cli.py` | `travel-rag ingest / query / sources` |
 | `scripts/smoke_live.py` | 2 real API calls; `--record` saves scrubbed fixtures |
 | `scripts/probe_booking.py` | Shows Google's booking sellers for a route (2 searches); `--record` |
-| `tests/` | 99 offline tests (`httpx.MockTransport`, recorded and synthetic fixtures, fake embedder) |
+| `tests/` | 105 offline tests (`httpx.MockTransport`, recorded and synthetic fixtures, fake embedder) |
 
 ## `rag/`: policy sources
 

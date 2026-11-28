@@ -15,7 +15,7 @@
 
 | Component | Command | Count |
 |---|---|---|
-| MCP server + RAG | `cd mcp-server; python -m uv run pytest` | 99 |
+| MCP server + RAG | `cd mcp-server; python -m uv run pytest` | 105 |
 | Agent, web backend, evals framework, Kafka (fakes) | `cd agent; python -m uv run pytest` | 110 (+3 skipped: live, and 2 that need the `kafka` extra) |
 | Same, with the `kafka` extra installed | `python -m uv sync --extra dev --extra kafka; python -m uv run pytest` | 110 (+7 skipped: live and the broker tests) |
 | Kafka integration (needs the extra and the compose broker) | `$env:KAFKA_BOOTSTRAP="127.0.0.1:9092"; python -m uv run pytest -m kafka` | 6 |

@@ -20,7 +20,7 @@ server design, RAG, agent construction and evals. Full docs are in `docs/` (star
 - [ ] Publish the MCP server as `india-flights-mcp` (docs/publishing.md). Phase 1 done 2026-11-18: per-user data dir
       when installed, sources.yaml as package data, mode-aware messages, honest ingest UA, policy coverage.
       Phase 2 done 2026-11-29: guidance.py (instructions, quota-aware descriptions, plan_trip prompt).
-      Phase 3 (build + clean install test) done 2026-11-29. Next: PyPI README, MCP Registry, .mcpb
+      Phase 3 (build + clean install test) done 2026-11-29. PyPI README done. Next: MCP Registry (server.json), .mcpb
 - [ ] Host travel-mcp as a remote Claude connector so others use it on their own subscription ("option 1")
 - [ ] Run scripts/probe_booking.py to confirm airline-direct sellers; use booking fare types in answers
 - [x] IX/SG/9I policy sources (IX + SpiceJet = manual saves: robots.txt / JS / empty fetch); ingest honours robots.txt
@@ -31,7 +31,7 @@ server design, RAG, agent construction and evals. Full docs are in `docs/` (star
 ```
 mcp-server/   travel_mcp: server.py (tools), providers/ (serpapi, airlabs, base CachedHTTP),
               guidance.py (what MCP clients are told), cache.py (SQLite TTL + quota), preferences.py, models.py, rag/ (extract, chunk,
-              ingest, index, cli). CLIs: travel-mcp, travel-rag
+              ingest, index, cli). CLIs: india-flights-mcp (= travel-mcp), travel-rag
 rag/          manual/ + snapshots/ (gitignored captured pages); the source list is package data:
               mcp-server/src/travel_mcp/rag/sources.yaml
 agent/        travel_agent: runner.py, guard.py, hooks.py (guard+timing+events), activity.py (labels),
@@ -54,7 +54,8 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
 - Duffel/Amadeus/Skyscanner aren't usable (see docs/decisions.md). Booking deferred.
 - Two modes (config.py): checkout = `<repo>/.data`, `<repo>/rag`, `.env`; installed from a wheel = platformdirs
   user data dir, `<data dir>/rag`, keys from the client's env. PyPI name `india-flights-mcp`; commands and
-  import package stay `travel-mcp` / `travel-rag` / `travel_mcp`. Version lives only in pyproject.toml.
+  import package stay `travel-mcp` / `travel-rag` / `travel_mcp`, plus an `india-flights-mcp` alias so `uvx india-flights-mcp`
+  works. Version lives only in pyproject.toml. mcp-server/README.md is the PyPI page: absolute links only (test).
 - IndiGo and Air India block non-browser clients: their pages are **saved manually** to
   rag/manual/ (sources have both `url` and `file`). Don't add browser-spoofing headers.
 - RAG: FTS5 + fastembed `BAAI/bge-small-en-v1.5` (cached in .data/models) + RRF. Bump
@@ -86,7 +87,7 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
 
 ## Commands
 ```powershell
-cd mcp-server; python -m uv run pytest                       # 99 tests
+cd mcp-server; python -m uv run pytest                       # 105 tests
 python -m uv run travel-rag ingest | sources | query "..."
 cd ..\agent;   python -m uv run pytest                       # 110 tests (+3 skipped: live, 2 need the kafka extra)
 python -m uv run travel-agent ask "..." -v | chat | web [--open]
