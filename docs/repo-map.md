@@ -82,7 +82,7 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 | `src/travel_agent/evals/runner.py` | Runs cases with isolated preferences and pinned search cache; `rescore` |
 | `src/travel_agent/evals/report.py` | Markdown and JSON reports |
 | `src/travel_agent/evals/cli.py` | `travel-eval` (incl. `--rescore`, `--from-kafka`) |
-| `tests/` | 109 offline tests, plus `test_live.py` (opt-in, real end-to-end), `test_kafka_integration.py` (`-m kafka`, needs a broker) and one closed-port CLI test that needs the `kafka` extra. `kafka_fakes.py`: fake producer, consumer and SDK client |
+| `tests/` | 110 offline tests, plus `test_live.py` (opt-in, real end-to-end), `test_kafka_integration.py` (`-m kafka`, needs a broker) and one closed-port CLI test that needs the `kafka` extra. `kafka_fakes.py`: fake producer, consumer and SDK client |
 
 ## `ui/`: React chat UI
 

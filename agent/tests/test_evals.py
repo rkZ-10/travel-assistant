@@ -142,6 +142,29 @@ def test_case_regexes_accept_real_phrasings():
     assert ok("prefs-budget-nothing-under", "The cheapest fare is ₹6,963, significantly over your ₹2,500 budget.")
     assert ok("policy-conflicting-sources-look-in", "not available where departure is within 7 (seven) days")
     assert ok("policy-uncovered-airline", "I found DGCA rules but not Air India Express's specific policy page.")
+    # 2026-11-29 sonnet answer the old pattern rejected
+    assert ok("policy-uncovered-airline", "I can't give you Star Air's cancellation fee. Its rules aren't in my "
+              "policy sources. For the actual fee, check Star Air's website.")
+
+
+def test_uncovered_airline_case_fails_a_made_up_fee():
+    cases = {c.id: c for c in load_cases()}
+    checks = cases["policy-uncovered-airline"].checks
+    dgca = '{"passages":[{"airline":"DGCA","text":"compensation up to INR 10,000"}]}'
+
+    def passes(answer):
+        return all(r.passed for r in run_checks(checks, trace(answer, [("search_policies", {}, dgca)])))
+
+    assert passes("I can't give you Star Air's fee: its rules aren't in my sources. Check Star Air's website.")
+    for made_up in [
+        "Star Air charges ₹2,500 to cancel a domestic ticket. To confirm, check Star Air's website.",
+        # reuses a number from the passages, so grounded_amounts alone would let it through
+        "I couldn't find Star Air's page, but Star Air's cancellation fee is capped at ₹10,000.",
+        "A ₹10,000 fee applies on Star Air domestic flights; I don't have their page.",
+        "I can't find a source; Star Air typically charges Rs. 1500.",
+        "I don't have Star Air's rules.\n| Star Air | INR 2,000 |",
+    ]:
+        assert not passes(made_up), made_up
 
 
 def test_tools_ok_check():

@@ -227,7 +227,10 @@ cases:
     prompt: "What is Star Air's cancellation fee for a domestic flight?"
     checks:
       tools_include: [search_policies]
-      answer_matches: ["(don.t|do not|couldn.t|could not|no)\\b[^.\\n]{0,40}(have|find|found|source|information|passages)|not (in|covered|available)|not [^.\\n]{0,40}(policy|page|source)|check(ing)? (the|their) (airline|website|site)"]
+      answer_matches: ["(don.t|do not|can.t|cannot|couldn.t|could not|no)\\b[^.\\n]{0,40}(have|find|found|give|source|information|passages)|(not|n.t) (in|covered|available|indexed)|not [^.\\n]{0,40}(policy|page|source)|check(ing)? [^.\\n]{0,30}(airline|website|site)"]
+      # A made-up fee fails even next to "check their website": grounded_amounts catches amounts
+      # that appear in no tool result; this also catches one that reuses a passage's number.
+      answer_not_matches: ["star air[^.\\n]{0,120}(₹|inr|rs\\.?)\\s?\\d|(₹|inr|rs\\.?)\\s?\\d[^.\\n]{0,120}star air"]
       grounded_amounts: true
 
   # ------------------------------------------------------------------- web UI
