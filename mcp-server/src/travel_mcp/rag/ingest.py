@@ -114,18 +114,34 @@ class RobotsDisallowed(PermissionError):
     pass
 
 
-def robots_allowed(url: str, client: httpx.Client) -> bool:
-    """Honour the site's robots.txt for automated fetches. No robots.txt (or an error) = allowed."""
+def robots_refusal(url: str, client: httpx.Client) -> str | None:
+    """Why robots.txt rules out fetching `url`, or None if it's allowed (RFC 9309):
+
+    - robots.txt unreachable, timed out, or 5xx: disallowed (we can't tell what the site wants);
+    - 4xx (no robots.txt): allowed, no rules;
+    - otherwise its rules for our agent token decide.
+    """
     parts = urlsplit(url)
+    robots = f"{parts.scheme}://{parts.netloc}/robots.txt"
     try:
-        resp = client.get(f"{parts.scheme}://{parts.netloc}/robots.txt")
-    except httpx.HTTPError:
-        return True
+        resp = client.get(robots)
+    except httpx.TimeoutException:
+        return f"{robots} timed out, so the site's rules are unknown"
+    except httpx.HTTPError as exc:
+        return f"{robots} couldn't be reached ({type(exc).__name__}), so the site's rules are unknown"
+    if resp.status_code >= 500:
+        return f"{robots} answered {resp.status_code}, so the site's rules are unknown"
     if resp.status_code >= 400:
-        return True
+        return None
     parser = RobotFileParser()
     parser.parse(resp.text.splitlines())
-    return parser.can_fetch(ROBOTS_AGENT, url)
+    if not parser.can_fetch(ROBOTS_AGENT, url):
+        return f"robots.txt on {parts.netloc} disallows automated fetching"
+    return None
+
+
+def robots_allowed(url: str, client: httpx.Client) -> bool:
+    return robots_refusal(url, client) is None
 
 
 def fetch_source(
@@ -144,10 +160,10 @@ def fetch_source(
         own = client is None
         client = client or make_client()
         try:
-            if not robots_allowed(source.url, client):  # type: ignore[arg-type]
+            if refusal := robots_refusal(source.url, client):  # type: ignore[arg-type]
                 raise RobotsDisallowed(
-                    f"robots.txt on {urlsplit(source.url).netloc} disallows automated fetching. Open "  # type: ignore[arg-type]
-                    f"{source.url} in a browser, save it under {pages_path('manual/')} and add a `file:` entry")
+                    f"Not fetched: {refusal}. Open {source.url} in a browser, save it under "
+                    f"{pages_path('manual/')} and add a `file:` entry")
             resp = client.get(source.url)  # type: ignore[arg-type]
             resp.raise_for_status()
         finally:

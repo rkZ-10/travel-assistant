@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 import httpx
@@ -84,6 +85,58 @@ def test_fetch_respects_robots_txt(tmp_path):
     assert "/content/dam/fees.pdf" not in seen  # the page itself was never requested
     allowed = Source(id="a", airline="SG", title="x", url="https://example.com/terms")
     assert "Saver" in fetch_source(allowed, tmp_path, client).markdown
+
+
+def _robots_answers(robots_reply):
+    """A site whose robots.txt answers with `robots_reply` (a response or an exception to raise)."""
+    seen = []
+
+    def handler(req):
+        seen.append(req.url.path)
+        if req.url.path == "/robots.txt":
+            if isinstance(robots_reply, Exception):
+                raise robots_reply
+            return robots_reply
+        return httpx.Response(200, content=HTML.encode(), headers={"content-type": "text/html"})
+
+    return httpx.Client(transport=httpx.MockTransport(handler)), seen
+
+
+PAGE = Source(id="p", airline="QP", title="x", url="https://example.com/baggage")
+
+
+@pytest.mark.parametrize(
+    ("robots_reply", "why"),
+    [
+        (httpx.ConnectError("connection refused"), "couldn't be reached (ConnectError)"),
+        (httpx.ReadTimeout("no answer"), "timed out"),
+        (httpx.Response(500, text="oops"), "answered 500"),
+        (httpx.Response(503, text="unavailable"), "answered 503"),
+    ],
+    ids=["network-error", "timeout", "500", "503"],
+)
+def test_robots_unknown_means_disallowed(tmp_path, robots_reply, why):
+    """RFC 9309: if robots.txt can't be read, assume the site disallows everything."""
+    client, seen = _robots_answers(robots_reply)
+    with pytest.raises(PermissionError, match=re.escape(why)):
+        fetch_source(PAGE, tmp_path, client)
+    assert seen == ["/robots.txt"]  # the page itself was never requested
+
+
+@pytest.mark.parametrize("status", [404, 403, 410], ids=["404", "403", "410"])
+def test_robots_4xx_means_no_rules(tmp_path, status):
+    """A 4xx robots.txt means the site has none, so there are no rules (RFC 9309)."""
+    client, seen = _robots_answers(httpx.Response(status, text="not here"))
+    assert "Saver" in fetch_source(PAGE, tmp_path, client).markdown
+    assert seen == ["/robots.txt", "/baggage"]
+
+
+def test_unknown_robots_is_a_failed_fetch_that_keeps_the_old_snapshot(tmp_path):
+    ok = fetch_all([PAGE], tmp_path, client=_robots_answers(httpx.Response(404))[0])
+    assert ok[0].status == "fetched"
+    again = fetch_all([PAGE], tmp_path, refresh=True, client=_robots_answers(httpx.ReadTimeout("x"))[0])
+    assert again[0].status == "failed" and "timed out" in again[0].detail
+    assert load_snapshot(PAGE, tmp_path) is not None
 
 
 def test_fetch_all_reports_failures_and_uses_cache(tmp_path):

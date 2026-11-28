@@ -77,8 +77,8 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
 - **robots.txt first, always.** Any request to an outside site, including one-off probes and diagnostics,
   checks that site's robots.txt first (for our token `india-flights-mcp` and for `*`). Treat the URL as
   **disallowed** when robots.txt is unreachable, times out or answers 5xx; a 4xx means the site has no robots.txt
-  (RFC 9309: no rules). A disallowed URL isn't requested, not even once to "see what happens". Known gap:
-  `rag/ingest.py` `robots_allowed()` still treats errors and 5xx as allowed.
+  (RFC 9309: no rules). A disallowed URL isn't requested, not even once to "see what happens". `rag/ingest.py`
+  `robots_refusal()` implements this for ingest.
 - All HTTP goes through `providers/base.py` `CachedHTTP`. Validate inputs before spending quota.
 - Tool outputs are compact Pydantic models; anticipated failures raise `ToolError`.
 - Tests never hit live APIs: httpx.MockTransport, recorded fixtures (scrub keys and IP/geo data),
@@ -92,7 +92,7 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
 
 ## Commands
 ```powershell
-cd mcp-server; python -m uv run pytest                       # 124 tests
+cd mcp-server; python -m uv run pytest                       # 132 tests
 python -m uv run travel-rag ingest | sources | query "..." | save-pages [--all|--only ID] [--no-ingest]
 cd ..\agent;   python -m uv run pytest                       # 110 tests (+3 skipped: live, 2 need the kafka extra)
 python -m uv run travel-agent ask "..." -v | chat | web [--open]

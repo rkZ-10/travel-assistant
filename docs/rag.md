@@ -19,9 +19,10 @@ capture dates.
 Not covered (the agent says so instead of guessing): Star Air, Fly91.
 
 `ingest` identifies itself as `india-flights-mcp/<version> (+https://github.com/rkZ-10/travel-assistant)`
-and honours each site's robots.txt (agent name `india-flights-mcp`). If a site disallows
-bots for a URL, the fetch stops before requesting the page and says to save it from a browser and
-add a `file:` entry. Manual saves are a person reading a public page, which robots.txt doesn't
+and honours each site's robots.txt (agent name `india-flights-mcp`), following RFC 9309: if robots.txt
+disallows the URL, **or can't be read** (network error, timeout, 5xx), the fetch stops before requesting the page and
+says why and to save it from a browser instead; a 4xx means the site has no robots.txt, so no rules apply. A refused
+fetch counts as failed and the older snapshot is kept. Manual saves are a person reading a public page, which robots.txt doesn't
 cover.
 Entries can have both `url` and `file`: the saved file is indexed, and the URL is what gets cited.
 The `note:` on a source is shown with every passage from it.
