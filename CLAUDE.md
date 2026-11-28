@@ -74,6 +74,11 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
 
 ## Conventions
 - Secrets only in `.env` (CRLF-tolerant loading). Never commit `.env`, snapshots, manual saves, or .data.
+- **robots.txt first, always.** Any request to an outside site, including one-off probes and diagnostics,
+  checks that site's robots.txt first (for our token `india-flights-mcp` and for `*`). Treat the URL as
+  **disallowed** when robots.txt is unreachable, times out or answers 5xx; a 4xx means the site has no robots.txt
+  (RFC 9309: no rules). A disallowed URL isn't requested, not even once to "see what happens". Known gap:
+  `rag/ingest.py` `robots_allowed()` still treats errors and 5xx as allowed.
 - All HTTP goes through `providers/base.py` `CachedHTTP`. Validate inputs before spending quota.
 - Tool outputs are compact Pydantic models; anticipated failures raise `ToolError`.
 - Tests never hit live APIs: httpx.MockTransport, recorded fixtures (scrub keys and IP/geo data),
