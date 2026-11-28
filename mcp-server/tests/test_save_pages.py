@@ -93,7 +93,7 @@ def test_pages_to_save_picks_missing_and_stale(tmp_path):
     fresh.write_text("x")
     stale = rag / "manual" / "ix-fees.pdf"
     stale.write_text("x")
-    old = time.time() - 65 * 86400  # well past the 60-day limit: Windows rounds file times
+    old = time.time() - 65 * 86400 - 3600  # an hour past day 65: Windows rounds file times, so never exactly on a day
     os.utime(stale, (old, old))
     srcs = [HTML_SRC, COMPLETE_SRC, PDF_SRC, Source(id="auto", airline="QP", title="t", url="https://x.test")]
 
