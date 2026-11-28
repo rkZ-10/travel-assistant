@@ -69,10 +69,15 @@ def pages_path(rel: str, rag_dir: Path | None = None, checkout: Path | None = CH
     return str(base / rel)
 
 
-def ingest_command(checkout: Path | None = CHECKOUT_ROOT) -> str:
+def rag_command(sub: str, checkout: Path | None = CHECKOUT_ROOT) -> str:
+    """How to run `travel-rag <sub>` in this mode, for messages."""
     if checkout:
-        return "`uv run travel-rag ingest` in mcp-server/"
-    return "`travel-rag ingest` (installed with uvx: `uvx --from india-flights-mcp travel-rag ingest`)"
+        return f"`uv run travel-rag {sub}` in mcp-server/"
+    return f"`travel-rag {sub}` (installed with uvx: `uvx --from india-flights-mcp travel-rag {sub}`)"
+
+
+def ingest_command(checkout: Path | None = CHECKOUT_ROOT) -> str:
+    return rag_command("ingest", checkout)
 
 
 def missing_key_message(name: str, checkout: Path | None = CHECKOUT_ROOT) -> str:

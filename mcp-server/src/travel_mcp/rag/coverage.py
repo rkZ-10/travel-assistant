@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from ..config import ingest_command, pages_path
+from ..config import ingest_command, pages_path, rag_command
 from ..models import PolicyCoverage
 from .sources import AIRLINE_NAMES, Source
 
@@ -45,7 +45,10 @@ def name(code: str) -> str:
 
 def how_to_add(source: Source) -> str:
     if source.file and source.url and not source.file_path().exists():
-        return f"save {source.url} from a browser as {pages_path(source.file)}, then run {ingest_command()}"
+        return (
+            f"save {source.url} from a browser as {pages_path(source.file)}, then run {ingest_command()} "
+            f"({rag_command('save-pages')} walks you through it)"
+        )
     if source.file and not source.file_path().exists():
         return f"add {pages_path(source.file)}, then run {ingest_command()}"
     return f"run {ingest_command()}"

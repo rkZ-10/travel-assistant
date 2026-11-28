@@ -6,6 +6,8 @@
 # don't answer non-browser clients, so save those pages from a browser (Ctrl+S, "Webpage, HTML only").
 # ingest honours robots.txt: a URL the site disallows for bots must be saved by hand instead.
 # `note:` is shown alongside every result from that source.
+# `save_as:` how to save a `file:` page in the browser: html ("Webpage, HTML only", the default), complete
+# ("Webpage, Complete") or pdf (the PDF itself, the default for .pdf files). `travel-rag save-pages` uses it.
 # After editing:  uv run travel-rag ingest
 
 sources:
@@ -78,6 +80,7 @@ sources:
     title: Air India Express — Baggage FAQ
     url: https://www.airindiaexpress.com/support/faqs/baggage
     file: manual/airindiaexpress-baggage-faq.html
+    save_as: complete  # the page is built by JavaScript; "HTML only" saves an empty shell
     topics: [baggage]
 
   - id: spicejet-terms

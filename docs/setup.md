@@ -32,8 +32,10 @@ python -m uv run python scripts/smoke_live.py      # 2 real API calls
 
 ## 3. Policy knowledge base
 
-Save the 6 IndiGo and Air India pages listed in `mcp-server/src/travel_mcp/rag/sources.yaml` from a browser (Ctrl+S,
-"Webpage, HTML only") into `rag/manual/` using the filenames given there. Then:
+Save the 9 browser-only pages (IndiGo, Air India, Air India Express, SpiceJet) with
+`python -m uv run travel-rag save-pages`: it opens each in your browser, tells you how to save it, and files the
+download in `rag/manual/` under the right name (see [rag.md](rag.md#saving-the-hand-saved-pages-travel-rag-save-pages)).
+Or save them by hand from the list in `mcp-server/src/travel_mcp/rag/sources.yaml`. Then:
 
 ```powershell
 python -m uv run travel-rag ingest     # first run downloads the embedding model (~70 MB)

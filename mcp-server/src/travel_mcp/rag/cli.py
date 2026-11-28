@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
-from ..config import RAG_DIR, Settings, ensure_manual_dir
+from ..config import RAG_DIR, Settings, ensure_manual_dir, ingest_command, rag_command
 from .coverage import how_to_add, name
 from .index import FastEmbedder, PolicyIndex
 from .ingest import fetch_all, load_snapshot
@@ -17,14 +18,10 @@ def _index(settings: Settings) -> PolicyIndex:
     )
 
 
-def cmd_ingest(args: argparse.Namespace) -> int:
-    settings = Settings.load()
-    sources = load_sources()
-    if args.only:
-        sources = [s for s in sources if s.id in set(args.only)]
+def _ingest(settings: Settings, sources: list, refresh: bool = False) -> int:
     print(f"Fetching {len(sources)} source(s)...")
     failed = 0
-    for r in fetch_all(sources, refresh=args.refresh):
+    for r in fetch_all(sources, refresh=refresh):
         mark = {"fetched": "+", "cached": "=", "re-extracted": "~", "failed": "!"}[r.status]
         failed += r.status == "failed"
         print(f"  {mark} {r.source_id:<22} {r.status:<8} {r.detail}")
@@ -33,6 +30,46 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     total = sum(counts.values())
     print(f"Indexed {total} chunks from {len(counts)} source(s).")
     return 1 if failed and not counts else 0
+
+
+def cmd_ingest(args: argparse.Namespace) -> int:
+    sources = load_sources()
+    if args.only:
+        sources = [s for s in sources if s.id in set(args.only)]
+    return _ingest(Settings.load(), sources, args.refresh)
+
+
+def cmd_save_pages(args: argparse.Namespace) -> int:
+    from . import save_pages as sp
+
+    try:
+        pending = sp.pages_to_save(load_sources(), all_pages=args.all, only=args.only)
+    except ValueError as exc:
+        print(exc)
+        return 2
+    if not pending:
+        print(sp.summary([]) + " (Use --all to re-save them anyway.)")
+        return 0
+    downloads = Path(args.downloads) if args.downloads else sp.default_downloads()
+    if not downloads.is_dir():
+        print(f"Downloads folder not found: {downloads}. Pass --downloads <dir>.")
+        return 2
+    print(f"{len(pending)} page(s) to save by hand. Nothing is fetched automatically: you open and save each one.")
+    print(f"Watching {downloads} for the saved files.")
+    try:
+        results = sp.save_pages(pending, downloads, timeout=args.timeout)
+    except KeyboardInterrupt:
+        print("\nStopped.")
+        return 130
+    print("\n" + sp.summary(results))
+    saved = [s for s, _ in pending if any(r.source_id == s.id and r.status == "saved" for r in results)]
+    if not saved:
+        return 0 if results else 1
+    if args.no_ingest:
+        print(f"Skipping ingest (--no-ingest). Run {ingest_command()} to index them.")
+        return 0
+    print()
+    return _ingest(Settings.load(), saved)
 
 
 def cmd_query(args: argparse.Namespace) -> int:
@@ -75,7 +112,16 @@ def cmd_sources(_: argparse.Namespace) -> int:
     print(f"Policy pages folder: {RAG_DIR}")
     if stale:
         print(f"{stale} source(s) older than the freshness limit.")
+    manual_due = [s for s in sources if s.file and s.url and (s.id not in in_index or staleness_warning_for(s))]
+    if manual_due:
+        print(f"{len(manual_due)} hand-saved page(s) missing or stale: {rag_command('save-pages')} opens each "
+              "one in your browser and files the saved copy for you.")
     return 0
+
+
+def staleness_warning_for(s) -> str | None:
+    snap = load_snapshot(s)
+    return staleness_warning(s, snap.fetched_at) if snap else None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -92,6 +138,17 @@ def main(argv: list[str] | None = None) -> int:
     q.set_defaults(fn=cmd_query)
     s = sub.add_parser("sources", help="list sources and snapshot dates")
     s.set_defaults(fn=cmd_sources)
+    w = sub.add_parser(
+        "save-pages",
+        help="open each browser-only page and file the copy you save (missing or stale ones by default)",
+    )
+    pick = w.add_mutually_exclusive_group()
+    pick.add_argument("--all", action="store_true", help="every hand-saved page, even fresh ones")
+    pick.add_argument("--only", nargs="+", metavar="ID", help="just these source ids")
+    w.add_argument("--downloads", metavar="DIR", help="folder your browser saves into (default: ~/Downloads)")
+    w.add_argument("--timeout", type=float, default=300, help="seconds to wait for each file (default 300)")
+    w.add_argument("--no-ingest", action="store_true", help="don't run ingest afterwards")
+    w.set_defaults(fn=cmd_save_pages)
     args = ap.parse_args(argv)
     ensure_manual_dir()  # `sources` tells users to save pages there
     return args.fn(args)

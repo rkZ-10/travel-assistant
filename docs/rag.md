@@ -12,7 +12,7 @@ capture dates.
 | Air India (AI) | Smart Fares, Baggage FAQ | Saved by hand (same reason) |
 | Akasa (QP) | Baggage, FAQ | Fetched automatically |
 | Air India Express (IX) | Fees & charges (mandatory-disclosure PDF), Baggage FAQ | Saved by hand: robots.txt disallows bots on its documents, and the FAQ is rendered by JavaScript |
-| SpiceJet (SG) | Terms of carriage (change/cancellation fee table, baggage) | Saved by hand: an automated fetch gets an empty page |
+| SpiceJet (SG) | Terms of carriage (change/cancellation fee table, baggage) | Saved by hand: an automated fetch gets an empty page or a 503 |
 | Alliance Air (9I) | Domestic tariff sheet (fare rules, effective 1 Sep 2025), FAQs (Aug 2025) | Fetched automatically (PDF). The tariff sheet has an old and a current (1 Aug 2025) fee table; its `note:` says which is current |
 | DGCA | CAR M-IV (denied boarding/cancellation/delay, Rev 4 2023), CAR M-II (refunds, 2019 revision; **superseded** by the 26 Mar 2026 revision) | Fetched automatically (PDF) |
 
@@ -88,13 +88,37 @@ false). If none are covered, only DGCA passages come back (or none), never anoth
 - URL sources are re-fetched by `ingest` after 30 days. Manual files are re-read whenever you save
   a newer copy.
 
+## Saving the hand-saved pages: `travel-rag save-pages`
+
+The 9 `file:` sources (IndiGo, Air India, Air India Express, SpiceJet) are never fetched by code: a 2026-11-29
+probe got timeouts from IndiGo and Air India, a robots.txt disallow and an Akamai-protected JavaScript shell from Air
+India Express, and a 503 from SpiceJet. `save-pages` (`rag/save_pages.py`) makes the manual step quick without
+automating it:
+
+- picks the `file:` sources that are missing or past 60 days (`--all`, `--only ID ...` to choose);
+- opens each URL with Python's `webbrowser` (the person's own browser) and prints the expected file name and how to
+  save it, from the source's `save_as` (`html` "Webpage, HTML only", the default; `complete` "Webpage, Complete" for
+  the IX baggage FAQ; `pdf` the PDF itself, the default for `.pdf` files);
+- polls the Downloads folder (`--downloads`, `--timeout`; standard library only) for a new, finished file of that
+  type (partial `.crdownload`/`.part` files ignored; size must hold steady), plus the `<name>_files` folder for
+  `complete`;
+- runs ingest's own extraction and `check_content` on it; a failure is explained and offers retry (reopens the page)
+  or skip, and the download is left where it is;
+- only then moves it into `manual/` under the configured name (the old copy is set aside and restored if the move
+  fails), keeping the file's time, which ingest uses as the capture date;
+- prints a summary and ingests just the saved sources unless `--no-ingest`.
+
+It makes no HTTP requests. Tests use a temp folder for Downloads, a fake browser opener and a guard that fails on
+any request.
+
 ## Commands
 
 ```powershell
 cd mcp-server
 python -m uv run travel-rag ingest            # fetch new/stale, re-extract on version change, rebuild index
 python -m uv run travel-rag ingest --refresh  # force re-fetch
-python -m uv run travel-rag sources           # dates, ages, STALE flags
+python -m uv run travel-rag sources           # dates, ages, STALE flags; suggests save-pages when hand-saved pages are due
+python -m uv run travel-rag save-pages        # open each missing/stale hand-saved page in your browser, file what you save
 python -m uv run travel-rag query "IndiGo Saver cancellation fee 2 days before" --airline 6E
 ```
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, model_validator
@@ -37,7 +38,10 @@ def staleness_warning(source: "Source", fetched_at: str, now: datetime | None = 
     if days <= MAX_AGE_DAYS:
         return None
     if source.file and source.url:
-        action = f"re-save {source.url} as {pages_path(source.file)}, then run `travel-rag ingest`"
+        action = (
+            f"re-save {source.url} as {pages_path(source.file)}, then run `travel-rag ingest` "
+            "(`travel-rag save-pages` walks you through it)"
+        )
     else:
         action = "run `travel-rag ingest --refresh`"
     return f"Captured {days} days ago; the policy may have changed. To update: {action}."
@@ -51,6 +55,9 @@ class Source(BaseModel):
     file: str | None = None
     topics: list[str] = []
     note: str | None = None
+    # How a person saves a `file:` page from the browser (travel-rag save-pages). Default from the extension:
+    # .pdf -> the PDF itself, anything else -> "Webpage, HTML only". `complete` = "Webpage, Complete".
+    save_as: Literal["html", "complete", "pdf"] | None = None
 
     @model_validator(mode="after")
     def _has_location(self) -> "Source":
@@ -67,6 +74,12 @@ class Source(BaseModel):
     def file_path(self, base: Path = RAG_DIR) -> Path:
         assert self.file
         return (base / self.file).resolve()
+
+    @property
+    def save_mode(self) -> str:
+        if self.save_as:
+            return self.save_as
+        return "pdf" if (self.file or "").lower().endswith(".pdf") else "html"
 
     @property
     def location(self) -> str:

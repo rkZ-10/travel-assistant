@@ -31,7 +31,7 @@ server design, RAG, agent construction and evals. Full docs are in `docs/` (star
 ```
 mcp-server/   travel_mcp: server.py (tools), providers/ (serpapi, airlabs, base CachedHTTP),
               guidance.py (what MCP clients are told), cache.py (SQLite TTL + quota), preferences.py, models.py, rag/ (extract, chunk,
-              ingest, index, cli). CLIs: india-flights-mcp (= travel-mcp), travel-rag
+              ingest, index, save_pages, cli). CLIs: india-flights-mcp (= travel-mcp), travel-rag
 rag/          manual/ + snapshots/ (gitignored captured pages); the source list is package data:
               mcp-server/src/travel_mcp/rag/sources.yaml
 agent/        travel_agent: runner.py, guard.py, hooks.py (guard+timing+events), activity.py (labels),
@@ -92,8 +92,8 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
 
 ## Commands
 ```powershell
-cd mcp-server; python -m uv run pytest                       # 105 tests
-python -m uv run travel-rag ingest | sources | query "..."
+cd mcp-server; python -m uv run pytest                       # 124 tests
+python -m uv run travel-rag ingest | sources | query "..." | save-pages [--all|--only ID] [--no-ingest]
 cd ..\agent;   python -m uv run pytest                       # 110 tests (+3 skipped: live, 2 need the kafka extra)
 python -m uv run travel-agent ask "..." -v | chat | web [--open]
 cd ..\ui; npm install; npm run build | npm run dev (proxy to :8765) | npm test   # 8 tests

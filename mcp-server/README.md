@@ -111,16 +111,43 @@ Re-run `ingest` every month or two; answers warn when a page was captured more t
 | IndiGo (4 pages), Air India (2), Air India Express (2), SpiceJet (1) | **Saved by hand from a browser**: these sites block automated clients, disallow them in robots.txt, or build the page with JavaScript |
 | Star Air, Fly91 | Not covered yet. The server says so instead of guessing |
 
-To add the hand-saved pages, run `uvx --from india-flights-mcp travel-rag sources`. For each missing page it prints
-the URL and the exact file path to save it as, in your policy pages folder (see below). Open the URL in a browser and save it with **Ctrl+S**:
+### Saving the browser-only pages
+
+`save-pages` walks you through them, one at a time:
+
+```shell
+uvx --from india-flights-mcp travel-rag save-pages
+```
+
+For each page that's missing or older than 60 days, it opens the page **in your own browser** and tells you the
+file name and how to save it. Then it waits for the file to appear in your Downloads folder, checks it, and files it
+in your policy pages folder under the right name. You do the visiting and saving; the tool never fetches these pages
+itself and never drives the browser.
+
+How to save each one (press **Ctrl+S**, or **Cmd+S** on a Mac):
 
 - most pages: **"Webpage, HTML only"**;
-- Air India Express's baggage FAQ: **"Webpage, Complete"** (the page is built by JavaScript);
-- Air India Express's fees: the PDF itself;
-- SpiceJet's terms: "HTML only", or "Webpage, Complete" if `ingest` says the page is empty.
+- Air India Express's baggage FAQ: **"Webpage, Complete"** (the page is built by JavaScript; the `_files` folder
+  that comes with it is moved too);
+- Air India Express's fees: the PDF itself (its download button), not a printout.
 
-Then run `travel-rag ingest` again (with the same `uvx --from india-flights-mcp` prefix). The fetcher identifies itself honestly as `india-flights-mcp` and respects
-robots.txt; it never pretends to be a browser. Saved pages stay on your computer.
+Each saved file is checked with the same tests `ingest` uses. A bot-check page, a cookie wall or an empty
+JavaScript shell is rejected with the reason, and you can retry or skip. Your previous copy is kept until a new one
+passes. When it's done, it prints a summary and indexes what you saved.
+
+| Option | Use |
+|---|---|
+| `--all` | Re-save every hand-saved page, even fresh ones |
+| `--only ID [ID ...]` | Just these pages (ids from `travel-rag sources`) |
+| `--downloads DIR` | Your browser saves somewhere other than `~/Downloads` |
+| `--timeout SEC` | How long to wait for each file (default 300) |
+| `--no-ingest` | Don't index afterwards; run `travel-rag ingest` yourself |
+
+`travel-rag sources` lists every page with its status and suggests `save-pages` when some are missing or stale.
+You can also save a page by hand: `sources` prints the exact file path for each one.
+
+`ingest` fetches only the automatic sources. It identifies itself honestly as `india-flights-mcp`, respects
+robots.txt, and never pretends to be a browser. Saved pages stay on your computer.
 
 The DGCA refund rules in the index are the 2019 version, which DGCA revised in March 2026. Answers flag this.
 

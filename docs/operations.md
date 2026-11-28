@@ -18,7 +18,8 @@ and 0 for re-runs that day.
 ## Refreshing policy sources
 
 - `travel-rag sources` shows what's `STALE` (older than 60 days).
-- **Manual pages:** save them again from the browser to the same filename, then run `travel-rag ingest`.
+- **Manual pages:** `travel-rag save-pages` (opens each stale one in your browser, files and checks what you save,
+  then ingests). Or save them by hand to the same filename and run `travel-rag ingest`.
 - **URL pages:** `travel-rag ingest --refresh`.
 - **New DGCA refund CAR (2026):** download the PDF to `rag/manual/dgca-car-m2-2026.pdf`, uncomment
   its entry in `sources.yaml`, and run `ingest`.

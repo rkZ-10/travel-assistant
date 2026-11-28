@@ -37,10 +37,11 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 | `src/travel_mcp/rag/ingest.py` | Fetch or read sources, block-page checks, dated snapshots, re-extraction |
 | `src/travel_mcp/rag/chunk.py` | Heading-aware chunking; tables split with the header repeated |
 | `src/travel_mcp/rag/index.py` | `PolicyIndex`: FTS5 + fastembed vectors + RRF; `FastEmbedder` |
-| `src/travel_mcp/rag/cli.py` | `travel-rag ingest / query / sources` |
+| `src/travel_mcp/rag/cli.py` | `travel-rag ingest / query / sources / save-pages` |
+| `src/travel_mcp/rag/save_pages.py` | Guided manual saves: opens each browser-only page in the user's browser, watches Downloads (stdlib polling), checks with ingest's block/empty-page checks, files it under the configured name. No HTTP |
 | `scripts/smoke_live.py` | 2 real API calls; `--record` saves scrubbed fixtures |
 | `scripts/probe_booking.py` | Shows Google's booking sellers for a route (2 searches); `--record` |
-| `tests/` | 105 offline tests (`httpx.MockTransport`, recorded and synthetic fixtures, fake embedder) |
+| `tests/` | 124 offline tests (`httpx.MockTransport`, recorded and synthetic fixtures, fake embedder) |
 
 ## `rag/`: policy sources
 
