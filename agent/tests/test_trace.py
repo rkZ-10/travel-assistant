@@ -42,14 +42,20 @@ def test_error_result_recorded():
     assert t.error.startswith("error_max_budget_usd")
 
 
-async def test_timer_measures_between_hooks():
-    import asyncio
+async def test_timer_measures_between_hooks(monkeypatch):
+    from types import SimpleNamespace
 
+    from travel_agent import trace
     from travel_agent.trace import ToolTimer
+
+    # A clock we move by hand, swapped in for the trace module only (the event loop keeps the real
+    # one). Sleeping and reading real time was flaky on Windows, whose timer ticks every ~15.6 ms.
+    clock = SimpleNamespace(now=1000.0)
+    monkeypatch.setattr(trace, "time", SimpleNamespace(monotonic=lambda: clock.now))
 
     timer = ToolTimer()
     await timer.pre({}, "t1", None)
-    await asyncio.sleep(0.02)
+    clock.now += 0.02
     await timer.post({}, "t1", None)
     await timer.post({}, "unknown", None)  # no matching pre: ignored
     t = RunTrace(prompt="x", model="m")
