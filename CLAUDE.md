@@ -20,7 +20,7 @@ server design, RAG, agent construction and evals. Full docs are in `docs/` (star
 - [ ] Publish the MCP server as `india-flights-mcp` (docs/publishing.md). Phase 1 done 2026-11-18: per-user data dir
       when installed, sources.yaml as package data, mode-aware messages, honest ingest UA, policy coverage.
       Phase 2 done 2026-11-29: guidance.py (instructions, quota-aware descriptions, plan_trip prompt).
-      Next: build test, MCP Registry, .mcpb
+      Phase 3 (build + clean install test) done 2026-11-29. Next: PyPI README, MCP Registry, .mcpb
 - [ ] Host travel-mcp as a remote Claude connector so others use it on their own subscription ("option 1")
 - [ ] Run scripts/probe_booking.py to confirm airline-direct sellers; use booking fare types in answers
 - [x] IX/SG/9I policy sources (IX + SpiceJet = manual saves: robots.txt / JS / empty fetch); ingest honours robots.txt
@@ -86,7 +86,7 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
 
 ## Commands
 ```powershell
-cd mcp-server; python -m uv run pytest                       # 98 tests
+cd mcp-server; python -m uv run pytest                       # 99 tests
 python -m uv run travel-rag ingest | sources | query "..."
 cd ..\agent;   python -m uv run pytest                       # 110 tests (+3 skipped: live, 2 need the kafka extra)
 python -m uv run travel-agent ask "..." -v | chat | web [--open]
