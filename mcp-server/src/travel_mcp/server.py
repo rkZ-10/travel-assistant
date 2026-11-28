@@ -353,7 +353,16 @@ def build_server(services: Services | None = None) -> MCPServer:
     return mcp
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+
+    ap = argparse.ArgumentParser(
+        prog="india-flights-mcp",
+        description="MCP server for Indian domestic flights (stdio). Started by your MCP client; "
+        "with no options it waits for one on stdin. Keys: SERPAPI_KEY, AIRLABS_API_KEY.",
+    )
+    ap.add_argument("--version", action="version", version=f"india-flights-mcp {__version__}")
+    ap.parse_args(argv)
     build_server().run("stdio")
 
 

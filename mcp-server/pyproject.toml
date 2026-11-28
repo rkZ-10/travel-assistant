@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "MCP server for Indian domestic flight search, day-of-travel status, airline policy RAG and travel preferences"
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE"]  # a copy of the repo root LICENSE; a test keeps them identical
 requires-python = ">=3.12"
 dependencies = [
     "mcp>=2.2,<3",
@@ -27,6 +28,7 @@ Documentation = "https://github.com/rkZ-10/travel-assistant/blob/master/docs/mcp
 dev = ["pytest>=8", "pytest-asyncio>=0.24"]
 
 [project.scripts]
+india-flights-mcp = "travel_mcp.server:main"  # so `uvx india-flights-mcp` runs the server
 travel-mcp = "travel_mcp.server:main"
 travel-rag = "travel_mcp.rag.cli:main"
 
