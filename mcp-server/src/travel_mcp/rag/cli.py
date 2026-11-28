@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from ..config import RAG_DIR, Settings
+from ..config import RAG_DIR, Settings, ensure_manual_dir
 from .coverage import how_to_add, name
 from .index import FastEmbedder, PolicyIndex
 from .ingest import fetch_all, load_snapshot
@@ -93,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("sources", help="list sources and snapshot dates")
     s.set_defaults(fn=cmd_sources)
     args = ap.parse_args(argv)
+    ensure_manual_dir()  # `sources` tells users to save pages there
     return args.fn(args)
 
 

@@ -29,7 +29,7 @@ from pydantic import Field
 
 from . import __version__
 from .cache import QuotaExceeded, Store
-from .config import Settings, ingest_command
+from .config import Settings, ensure_manual_dir, ingest_command
 from .guidance import (
     INSTRUCTIONS,
     PLAN_TRIP_DESCRIPTION,
@@ -78,6 +78,7 @@ def build_services(settings: Settings | None = None) -> Services:
     from .providers.serpapi import GoogleFlightsProvider
 
     s = settings or Settings.load()
+    ensure_manual_dir()  # list_policy_sources tells users to save pages there
     store = Store(s.data_dir / "travel_mcp.sqlite3")
     serp_http = CachedHTTP(
         "serpapi", "https://serpapi.com", store, s.serpapi_monthly_budget, s.budget_stop_ratio

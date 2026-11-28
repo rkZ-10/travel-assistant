@@ -80,3 +80,11 @@ def test_messages_name_real_paths_when_installed(tmp_path):
     assert "mcp-server" not in ingest_command(None) and "uvx --from india-flights-mcp" in ingest_command(None)
     msg = missing_key_message("SERPAPI_KEY", None)
     assert ".env" not in msg and "MCP client" in msg
+
+
+def test_manual_dir_is_created_for_new_installs(tmp_path):
+    from travel_mcp.config import ensure_manual_dir
+
+    rag = tmp_path / "data" / "rag"
+    assert ensure_manual_dir(rag) == rag / "manual" and (rag / "manual").is_dir()
+    assert ensure_manual_dir(rag) == rag / "manual"  # idempotent

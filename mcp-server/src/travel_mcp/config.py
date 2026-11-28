@@ -85,6 +85,13 @@ load_env_file()  # before the RAG paths are resolved, so .env can set TRAVEL_MCP
 RAG_DIR = resolve_rag_dir()
 
 
+def ensure_manual_dir(rag_dir: Path | None = None) -> Path:
+    """Create the folder that 'save this page as ...' hints point to, so a new install has it."""
+    d = (rag_dir or RAG_DIR) / "manual"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 @dataclass(frozen=True)
 class Settings:
     serpapi_key: str | None
