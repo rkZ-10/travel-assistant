@@ -22,27 +22,36 @@ async def test_instructions_carry_the_rules(settings, store):
     text, *_ = await listing(settings, store)
     flat = " ".join(text.split())
     for rule in [
+        "answer only from search_policies passages",
+        "citing source and fetched_on",
+        "stale_warning",
+        "rules weren't checked",
+        "never use another airline's",
+        'airlines=["DGCA"]',
+        "usually the airline's basic fare",
+        "never a premium fare type's",
+        "never invent prices, fees, times or rules",
+        "check the arithmetic",
+        "only with their agreement",
+        "if it might be a one-off, ask first",
         "call get_travel_preferences first",
-        "Say which preferences you applied",
-        "ask instead of guessing",
+        "Say which you applied",
+        "is missing, ask",
         "don't repeat a search",
         "next ~12 hours",
         "Prices are INR",
         "only when the user asks to book",
-        "answer only from its passages",
-        "citing source and fetched_on",
-        "stale_warning",
-        "rules weren't checked",
-        "never use another airline's rules",
-        'airlines=["DGCA"]',
-        "usually the airline's basic fare",
-        "never present a premium fare type",
-        "never invent prices, fees, times or rules",
-        "check the arithmetic",
-        "only with their agreement",
-        "if it might be a one-off for this trip, ask first",
     ]:
         assert rule.lower() in flat.lower(), rule
+
+
+async def test_instructions_fit_and_put_the_important_rules_first(settings, store):
+    text, *_ = await listing(settings, store)
+    # Claude Code keeps only about the first 2,048 characters of a server's instructions.
+    assert len(text) <= 2000, len(text)
+    order = ["Policies:", "Fare types:", "Numbers:", "Preferences:", "Trips:", "Quota:", "Fares:", "About:"]
+    positions = [text.index(h) for h in order]
+    assert positions == sorted(positions)
 
 
 async def test_instructions_leave_agent_only_rules_to_the_agent(settings, store):

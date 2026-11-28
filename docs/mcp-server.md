@@ -25,12 +25,16 @@ uses for expiry messaging. `scripts/probe_booking.py` shows what Google offers o
 Claude Desktop, Claude Code and other clients don't get the agent's system prompt or guard, so the server
 tells them the rules itself (`guidance.py`):
 
-- **Instructions** (sent at connect): preferences first and say which were applied; ask rather than guess a
-  missing origin, destination or date; spend quota sparingly; status tools only for the next ~12 h;
-  `get_booking_options` only when the user asks to book; policy answers only from passages, with
-  citations, stale warnings and coverage gaps passed on; a DGCA search for cancellations and refunds;
+- **Instructions** (sent at connect), in order of importance: policy answers only from passages, with
+  citations, stale warnings and coverage gaps passed on, and a DGCA search for cancellations and refunds;
   a search price is usually the basic fare, so never quote premium fare types' fees for it; never invent
-  numbers, check arithmetic; save preferences only with the user's agreement.
+  numbers, check arithmetic; save preferences only with the user's agreement; preferences first and say
+  which were applied, ask rather than guess a missing origin, destination or date; spend quota sparingly;
+  status tools only for the next ~12 h, `get_booking_options` only when the user asks to book.
+  **Length limit:** Claude Code keeps only about the first 2,048 characters of a server's instructions
+  (found in the 2026-11-29 eval transcripts: the old 2,416-character text lost its preferences rule). The
+  text is 1,613 characters, a test fails above 2,000, and a client that cuts harder loses the least
+  important sections first.
 - **Tool descriptions:** `search_flights` and `get_booking_options` state their quota cost, built from
   `Settings` (budget, safety stop, cache TTL), so the text follows the configured numbers.
   `search_policies` repeats the citation, coverage and DGCA rules where the model reads them at call time.
@@ -38,8 +42,8 @@ tells them the rules itself (`guidance.py`):
 
 Kept in the agent only, so the two can't disagree: the per-request search cap and duplicate-search
 denial (`guard.py`; the server has no notion of a request), the airline-by-airline basic fare names and
-the web UI card rules (`prompts.py`). The agent also receives the tool descriptions and may receive the
-instructions; they're written to agree with its prompt. `tests/test_guidance.py` checks the rules are present.
+the web UI card rules (`prompts.py`). The agent receives the tool descriptions and the instructions (as an
+MCP-instructions system reminder, confirmed in eval transcripts); both are written to agree with its prompt. `tests/test_guidance.py` checks the rules are present.
 
 ## Code map
 
@@ -96,6 +100,6 @@ The server runs in one of two modes. **Checkout** (from this repo) reads keys fr
 
 ## Tests
 
-`uv run pytest` runs 97 offline tests using `httpx.MockTransport`. The fixtures include real
+`uv run pytest` runs 98 offline tests using `httpx.MockTransport`. The fixtures include real
 recorded SerpApi and AirLabs responses (keys and IP data scrubbed). `scripts/smoke_live.py
 [--record]` makes 2 real calls.

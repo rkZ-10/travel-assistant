@@ -86,7 +86,7 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
 
 ## Commands
 ```powershell
-cd mcp-server; python -m uv run pytest                       # 97 tests
+cd mcp-server; python -m uv run pytest                       # 98 tests
 python -m uv run travel-rag ingest | sources | query "..."
 cd ..\agent;   python -m uv run pytest                       # 109 tests (+3 skipped: live, 2 need the kafka extra)
 python -m uv run travel-agent ask "..." -v | chat | web [--open]
