@@ -23,6 +23,7 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 | `src/travel_mcp/server.py` | MCP tool definitions, input validation, service wiring (`build_server`, `build_services`) |
 | `src/travel_mcp/__init__.py` | `__version__` from package metadata (`pyproject.toml` is the only place it's written) |
 | `src/travel_mcp/config.py` | Checkout vs installed mode: data dir, policy pages dir, `.env` (checkout only); `Settings`: keys, budgets, TTLs, env overrides |
+| `src/travel_mcp/guidance.py` | What MCP clients are told: server instructions, quota-aware tool descriptions (from `Settings`), `plan_trip` prompt text. The agent prompt stays its own source of truth |
 | `src/travel_mcp/models.py` | Pydantic output models (itineraries, status, policy passages, quotas) |
 | `src/travel_mcp/cache.py` | `Store`: SQLite TTL cache and per-provider monthly usage counter; `QuotaExceeded` |
 | `src/travel_mcp/preferences.py` | Preferences model, validated partial updates, JSON store with change history |
@@ -38,7 +39,7 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 | `src/travel_mcp/rag/cli.py` | `travel-rag ingest / query / sources` |
 | `scripts/smoke_live.py` | 2 real API calls; `--record` saves scrubbed fixtures |
 | `scripts/probe_booking.py` | Shows Google's booking sellers for a route (2 searches); `--record` |
-| `tests/` | 91 offline tests (`httpx.MockTransport`, recorded and synthetic fixtures, fake embedder) |
+| `tests/` | 97 offline tests (`httpx.MockTransport`, recorded and synthetic fixtures, fake embedder) |
 
 ## `rag/`: policy sources
 

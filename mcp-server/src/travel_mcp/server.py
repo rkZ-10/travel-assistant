@@ -9,6 +9,11 @@ Tools
   list_policy_sources   what's indexed and when it was fetched
   get_travel_preferences / update_travel_preferences   your saved defaults
   get_booking_options   sellers, fare types and redirect links for one itinerary (UI, on click)
+
+Prompt
+  plan_trip             a trip request walked through the server's workflow
+
+What clients are told (instructions, the longer tool descriptions, the prompt) is in guidance.py.
 """
 from __future__ import annotations
 
@@ -25,6 +30,14 @@ from pydantic import Field
 from . import __version__
 from .cache import QuotaExceeded, Store
 from .config import Settings, ingest_command
+from .guidance import (
+    INSTRUCTIONS,
+    PLAN_TRIP_DESCRIPTION,
+    SEARCH_POLICIES_DESCRIPTION,
+    booking_options_description,
+    plan_trip_text,
+    search_flights_description,
+)
 from .models import (
     BookingOptions,
     PolicyPassage,
@@ -116,21 +129,10 @@ def build_server(services: Services | None = None) -> MCPServer:
     mcp = MCPServer(
         name="travel-assistant",
         version=__version__,
-        instructions=(
-            "Flight tools for an Indian travel assistant. At the start of a trip request, call "
-            "get_travel_preferences and apply them (home airport as default origin, airlines, "
-            "stops, departure window, budget); say which preferences you applied. When the user "
-            "states a lasting preference ('I always fly aisle', 'stop suggesting SpiceJet'), "
-            "save it with update_travel_preferences; if it may be a one-off for this trip, ask "
-            "first. Use search_flights for fares on a future date. Use get_flight_status / "
-            "get_route_departures only for flights in the next ~12 hours. For baggage, fare "
-            "rules, cancellation fees, refunds or compensation, use search_policies and answer "
-            "only from its passages, citing source and fetched_on. Prices are in INR; times are "
-            "local airport time. APIs are on small monthly quotas: avoid repeating searches."
-        ),
+        instructions=INSTRUCTIONS,
     )
 
-    @mcp.tool(annotations=READ_ONLY)
+    @mcp.tool(annotations=READ_ONLY, description=search_flights_description(svc.settings))
     async def search_flights(
         origin: Annotated[str, Field(description="Departure airport IATA code, e.g. DEL")],
         destination: Annotated[str, Field(description="Arrival airport IATA code, e.g. BOM")],
@@ -147,11 +149,6 @@ def build_server(services: Services | None = None) -> MCPServer:
         sort_by: SortBy = SortBy.best,
         limit: Annotated[int, Field(ge=1, le=20, description="Max itineraries returned")] = 8,
     ) -> SearchResult:
-        """Search flights with live fares for a date (one-way, or round trip with return_date).
-
-        Each call to the API uses 1 of ~250 monthly searches; identical searches
-        within 30 minutes are served from cache for free.
-        """
         o = _airport(origin, "origin")
         d = _airport(destination, "destination")
         if o == d:
@@ -173,7 +170,7 @@ def build_server(services: Services | None = None) -> MCPServer:
         except EXPECTED as exc:
             raise ToolError(str(exc)) from exc
 
-    @mcp.tool(annotations=READ_ONLY)
+    @mcp.tool(annotations=READ_ONLY, description=booking_options_description(svc.settings))
     async def get_booking_options(
         booking_token: Annotated[str, Field(min_length=10, description="booking_token from a search_flights itinerary")],
         origin: Annotated[str, Field(description="Same origin as the search")],
@@ -181,11 +178,6 @@ def build_server(services: Services | None = None) -> MCPServer:
         date: Annotated[str, Field(description="Same outbound date as the search, YYYY-MM-DD")],
         return_date: Annotated[str | None, Field(description="Same return date, for round trips")] = None,
     ) -> BookingOptions:
-        """Where to book one itinerary: sellers (airline direct first), fare types with prices, and
-        a redirect link (URL + form data) to the seller's page with the flight preselected.
-
-        Costs 1 of ~250 monthly searches. Meant to be called when the user asks to book, not for
-        every result. Links are short-lived (~10 minutes)."""
         o = _airport(origin, "origin")
         d = _airport(destination, "destination")
         today = datetime.now(IST).date()
@@ -279,7 +271,10 @@ def build_server(services: Services | None = None) -> MCPServer:
         )
 
     # -------------------------------------------------------- policies ----
-    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    @mcp.tool(
+        annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
+        description=SEARCH_POLICIES_DESCRIPTION,
+    )
     def search_policies(
         query: Annotated[str, Field(description="Natural-language question, e.g. 'IndiGo Saver cancellation fee 2 days before'")],
         airlines: Annotated[
@@ -290,10 +285,6 @@ def build_server(services: Services | None = None) -> MCPServer:
         ] = True,
         top_k: Annotated[int, Field(ge=1, le=10)] = 5,
     ) -> PolicySearchResult:
-        """Search official airline policy pages and DGCA rules (baggage, fare types, change and
-        cancellation fees, refunds, delay/denied-boarding compensation). Returns cited passages
-        and `coverage`: which airlines are indexed. If `coverage.message` is set, an airline you
-        asked about has no indexed pages: tell the user its rules weren't checked."""
         idx = svc.policies
         if idx is None or idx.count() == 0:
             raise ToolError(
@@ -350,6 +341,13 @@ def build_server(services: Services | None = None) -> MCPServer:
                 how_to_add=how_to_add(src) if indexed is False else None,
             ))
         return out
+
+    # ---------------------------------------------------------- prompts ----
+    @mcp.prompt(name="plan_trip", description=PLAN_TRIP_DESCRIPTION)
+    def plan_trip(
+        request: Annotated[str, Field(description="The trip, e.g. 'Hyderabad to Goa next Friday, back Sunday'")],
+    ) -> str:
+        return plan_trip_text(request)
 
     return mcp
 

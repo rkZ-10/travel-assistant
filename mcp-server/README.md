@@ -23,7 +23,7 @@ Python MCP SDK v2 (`MCPServer`) over stdio.
   `FlightStatusProvider`, not on a vendor, so you can swap SerpApi for Travelpayouts with no tool changes.
 - **Quota-aware HTTP.** Each request goes: cache → budget check → call → count → cache. Free plans are
   small (SerpApi about 250/month, AirLabs 1,000/month), so calls stop at 90 % of the budget and cache
-  hits are free. Results are cached in SQLite in `../.data/` (search 30 min, status 5 min).
+  hits are free. Results are cached in SQLite in `../.data/` (search 20 min, status 5 min).
 - **Codeshare collapsing.** About 2/3 of AirLabs rows on Indian routes are foreign codeshares
   (JL/QF/VS numbers on an IndiGo plane). These are merged into the operating flight's `marketed_as` list.
 - **Validation before spending quota.** IATA codes, dates (IST, not in the past, return ≥ outbound),

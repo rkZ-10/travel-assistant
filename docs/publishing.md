@@ -1,6 +1,6 @@
 # Publishing travel-mcp
 
-Status: **Phase 1 done** (2026-11-18); phase 2 next. Goal: other people install the MCP server
+Status: **Phases 1–2 done** (2026-11-29); the build and install test is next. Goal: other people install the MCP server
 (`mcp-server/`) on their own machine and use it from any MCP client with their own SerpApi/AirLabs keys.
 Nothing is published yet. Section 1 below records what the code did at Phase 0 and what has to change.
 
@@ -127,7 +127,9 @@ Phase 1 status: items 1–8 done (mcp-server 91 tests, agent 109 + 3 skipped). T
 clean environment: no checkout detected, data in the override dir, 9 tools listed, missing-key and empty-index
 errors name the client's env and the uvx command.
 
-Phase 2, server-side guidance: `instructions`, tool descriptions and an optional `plan_trip` prompt, per the table in
-point 4. The agent's own prompt is not changed.
+Phase 2, server-side guidance: done (2026-11-29). `guidance.py` holds the instructions, the quota-aware
+`search_flights` / `get_booking_options` descriptions, the `search_policies` description and the `plan_trip` prompt.
+The per-request cap and the per-airline basic fare names stay in the agent only (see mcp-server.md, "Guidance for MCP
+clients"). The agent's prompt and guard are unchanged. mcp-server 97 tests.
 
 Later phases: build and install the wheel in a clean environment; generate `server.json` with `mcp-publisher init` (the owner logs in and publishes); `.mcpb` with the `uv` server type; then docs and decision 18.

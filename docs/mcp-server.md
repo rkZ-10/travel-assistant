@@ -20,11 +20,33 @@ All read tools are annotated `read_only_hint`. `update_travel_preferences` is th
 Search results carry `fetched_at` (kept on cache hits) and `links_valid_minutes` (30), which the UI
 uses for expiry messaging. `scripts/probe_booking.py` shows what Google offers on a route (2 searches).
 
+## Guidance for MCP clients
+
+Claude Desktop, Claude Code and other clients don't get the agent's system prompt or guard, so the server
+tells them the rules itself (`guidance.py`):
+
+- **Instructions** (sent at connect): preferences first and say which were applied; ask rather than guess a
+  missing origin, destination or date; spend quota sparingly; status tools only for the next ~12 h;
+  `get_booking_options` only when the user asks to book; policy answers only from passages, with
+  citations, stale warnings and coverage gaps passed on; a DGCA search for cancellations and refunds;
+  a search price is usually the basic fare, so never quote premium fare types' fees for it; never invent
+  numbers, check arithmetic; save preferences only with the user's agreement.
+- **Tool descriptions:** `search_flights` and `get_booking_options` state their quota cost, built from
+  `Settings` (budget, safety stop, cache TTL), so the text follows the configured numbers.
+  `search_policies` repeats the citation, coverage and DGCA rules where the model reads them at call time.
+- **Prompt `plan_trip(request)`:** the workflow as a user-invokable template.
+
+Kept in the agent only, so the two can't disagree: the per-request search cap and duplicate-search
+denial (`guard.py`; the server has no notion of a request), the airline-by-airline basic fare names and
+the web UI card rules (`prompts.py`). The agent also receives the tool descriptions and may receive the
+instructions; they're written to agree with its prompt. `tests/test_guidance.py` checks the rules are present.
+
 ## Code map
 
 ```
 src/travel_mcp/
   server.py        tool definitions, input validation, Services wiring (build_server/build_services)
+  guidance.py      instructions, quota-aware tool descriptions, plan_trip prompt text
   config.py        Settings from repo-root .env (+ env overrides, below)
   models.py        Pydantic output models (compact: they land in an LLM context window)
   cache.py         SQLite TTL cache + per-provider monthly usage counter (Store)
@@ -74,6 +96,6 @@ The server runs in one of two modes. **Checkout** (from this repo) reads keys fr
 
 ## Tests
 
-`uv run pytest` runs 91 offline tests using `httpx.MockTransport`. The fixtures include real
+`uv run pytest` runs 97 offline tests using `httpx.MockTransport`. The fixtures include real
 recorded SerpApi and AirLabs responses (keys and IP data scrubbed). `scripts/smoke_live.py
 [--record]` makes 2 real calls.
