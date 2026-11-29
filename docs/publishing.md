@@ -1,8 +1,10 @@
 # Publishing travel-mcp
 
-Status: **Phases 1–3 done; Phases 4–5 prepared** (2026-11-29). Uploads are the owner's (runbook below). Goal: other people install the MCP server
-(`mcp-server/`) on their own machine and use it from any MCP client with their own SerpApi/AirLabs keys.
-Nothing is published yet. Section 1 below records what the code did at Phase 0 and what has to change.
+Status: **Phases 1–6 done; 0.1.0 released 2026-11-29** on PyPI, the MCP Registry and as a GitHub release asset
+(see [Released](#released)). 0.1.1 is built, not uploaded. Uploads are the owner's. Goal: other people install the
+MCP server (`mcp-server/`) on their own machine and use it from any MCP client with their own SerpApi/AirLabs keys
+([decision 18](decisions.md)). To release a new version, follow [Releasing the next version](#releasing-the-next-version).
+The Phase 0 report below records what the code did before the work and what had to change.
 
 ## Phase 0: feasibility report
 
@@ -158,11 +160,53 @@ only had `travel-mcp`, so `uvx india-flights-mcp` wouldn't have run anything) wi
 licence text in the wheel (`mcp-server/LICENSE`, a tested copy of the root one). Developer notes that were in the old
 README live in docs/setup.md, docs/mcp-server.md and docs/development.md.
 
-## Phases 4–5: release runbook (prepared 2026-11-29; the owner runs every upload)
+## Released
+
+| Where | What | Date | Verified |
+|---|---|---|---|
+| TestPyPI | `india-flights-mcp` 0.1.0, an earlier build (wheel `2d665033e18bc7e82cd698ac532cbd3cb4d3cdf7b4fa5fa73888951e7cf6bdba`) | 2026-11-29 | Owner: hash matched; `--version` and `travel-rag sources` from a clean install |
+| PyPI | [`india-flights-mcp` 0.1.0](https://pypi.org/project/india-flights-mcp/): wheel `3ce7ad6c55628b3b5301a4479af9ab938d5454a0b374e65fe1d348737ba6a128`, sdist `53348baebba258de3a4947bae485a6c3cd5fcb96020a17cf79e2838d12df0ee9` | 2026-11-29 | Owner: wheel hash. Re-checked the same day: both files downloaded with `pip download --no-deps` match these hashes and the local `dist/` they were uploaded from |
+| MCP Registry | `io.github.rkZ-10/india-flights-mcp` 0.1.0, pointing at the PyPI package | 2026-11-29 | Owner: status active (ownership check passed) |
+| GitHub release | [v0.1.0](https://github.com/rkZ-10/travel-assistant/releases/tag/v0.1.0) with `india-flights-mcp-0.1.0.mcpb` (`76bf3fb68552ff7202a12ba3750d8bb151d7989d8300efdc1f0f96b619c946d2`, the local file uploaded; not re-downloaded) | 2026-11-29 | Owner: installed in Claude Desktop: 7 tools (no AirLabs key), `get_api_usage` and `list_policy_sources` OK, index built |
+
+Phase 4 (TestPyPI, then PyPI) and Phase 5 (MCP Registry, then the bundle) are done. Phase 6 (docs: the main README's
+"Use it in Claude", this record, decision 18) is done.
+
+Found after release, fixed in 0.1.1 (built, not uploaded):
+- Tool hints in the bundle named plain `travel-rag`, which isn't on a bundle user's PATH. A `bundle` run mode now
+  gives the uvx form.
+- The DGCA 2019 note told installed users to "uncomment the entry below" in a file they can't edit. That step now shows
+  in a checkout only.
+- `ingest` printed `fetched` for hand-saved pages read from disk and `failed` for ones not saved yet. They're now
+  `read from file` and `not saved`.
+
+## Releasing the next version
+
+The owner runs every upload; never put a token in a file or on a command line. Commands are as in the 0.1.0 runbook
+below, with the new version in the file names.
+
+1. **Version.** Set `version` in `mcp-server/pyproject.toml`. `server.json` (twice) and `manifest.json` carry copies
+   because their formats need one; `tests/test_package.py` fails until they match. Run the mcp-server tests.
+2. **Build.** Clear `mcp-server/dist`, then `uv build --no-sources`, `twine check --strict`, `mcpb validate` and
+   `mcpb pack` to `dist/india-flights-mcp-<version>.mcpb`. Record the three SHA-256 hashes in the build table below.
+   Any later rebuild changes them.
+3. **Clean install test.** In an empty folder outside the repo, with a fresh `TRAVEL_MCP_DATA_DIR`, run
+   `uv tool run --isolated --from <wheel>` for `india-flights-mcp --version` and `travel-rag sources`.
+4. **TestPyPI.** Upload, download the wheel back with `pip download --no-deps` and compare its hash. A version
+   number can be uploaded only once per index, so a bad upload means a new version.
+5. **PyPI.** Upload, download the wheel back and compare its hash, then run `uvx --refresh india-flights-mcp --version`.
+6. **MCP Registry.** After the PyPI page is live: `mcp-publisher validate`, `login github`, `publish server.json`;
+   check that the registry search shows the new version.
+7. **GitHub release.** Push the commits, then `gh release create v<version>` with the `.mcpb` and short notes. Install
+   it in Claude Desktop and check `get_api_usage` and `list_policy_sources`.
+8. **Record it.** Add a row per index to [Released](#released) with the date and hashes, and update
+   `CLAUDE.md`'s status.
+
+## Phases 4–5: release runbook as run for 0.1.0 (the owner ran every upload)
 
 Prepared and checked: `mcp-server/server.json` (from `mcp-publisher init`, v1.8.21), `mcp-server/manifest.json` and
 `.mcpbignore` (MCPB manifest 0.4, `uv` server type), and `tests/test_package.py`, which keeps both in step with
-`pyproject.toml`, the README's `mcp-name` line and the variables `config.py` reads. Nothing has been uploaded.
+`pyproject.toml`, the README's `mcp-name` line and the variables `config.py` reads.
 
 What was checked, and what couldn't be:
 
@@ -174,7 +218,7 @@ What was checked, and what couldn't be:
 | `server.json` | `mcp-publisher validate` passes against the live registry |
 | `manifest.json` | `mcpb validate` passes (mcpb 2.1.2); bundle packs to 26 files, 152 KB, unsigned |
 | Bundle runs | Unpacked and started with the manifest's own command (`uv run --directory <bundle> --frozen india-flights-mcp`, offline from the uv cache): installed mode, 7 tools with the AirLabs field unfilled, missing-key messages correct |
-| Not tested | A real install in Claude Desktop; the registry's ownership check (needs the PyPI page live); the `io.github.rkZ-10` namespace casing at `publish` |
+| Not tested before release | A real install in Claude Desktop; the registry's ownership check (needs the PyPI page live); the `io.github.rkZ-10` namespace casing at `publish`. All three worked at release (see [Released](#released)) |
 
 A client that leaves an optional field unfilled may pass the literal `${user_config.airlabs_key}`; `config.py`
 treats any `${...}` value as unset, so the status tools stay off rather than calling AirLabs with a placeholder.
@@ -185,10 +229,9 @@ Tokens: never put a token in a file or on the command line. `twine` prompts; ent
 paste the token as the password. Use a TestPyPI token for TestPyPI and a PyPI token scoped to this project once it
 exists.
 
-**1. Build** (already done in `mcp-server/dist/`; repeat after any change):
+**1. Build** (repeat after any change):
 
-Rebuilt 2026-11-29 after tidying the `travel-rag sources` hints (SHA-256). Rebuilding the wheel or sdist changes
-these, so update this list if you do:
+0.1.0, built 2026-11-29 after tidying the `travel-rag sources` hints and released (SHA-256):
 
 | File | SHA-256 |
 |---|---|
@@ -276,4 +319,3 @@ gh release create v0.1.0 mcp-server/dist/india-flights-mcp-0.1.0.mcpb --title "i
 The download link is then `https://github.com/rkZ-10/travel-assistant/releases/download/v0.1.0/india-flights-mcp-0.1.0.mcpb`.
 Optional: `mcpb sign` to remove the "not signed" warning (needs a signing certificate).
 
-Next: docs and decision 18 (local install instead of remote hosting).

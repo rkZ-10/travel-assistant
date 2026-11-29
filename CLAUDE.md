@@ -17,12 +17,11 @@ server design, RAG, agent construction and evals. Full docs are in `docs/` (star
 - [x] Preferences panel (direct edit via REST → MCP bridge); flight cards grounded in search results (by flight number or booking_token), booking redirect to seller (get_booking_options on click only), expiry countdowns
 - [x] Web UI Claude access: detects local Claude login, else bring-your-own API key (auth.py, Auth.tsx); key-only mode
 - [x] Optional Kafka event stream (docs/kafka.md, decision 17): agent.events/agent.runs/DLQ, fail-open producer, consumers trace-writer, eval-scorer (+ travel-eval --from-kafka), quota-tally, events tail; kafka init/status/lag/dlq
-- [ ] Publish the MCP server as `india-flights-mcp` (docs/publishing.md). Phase 1 done 2026-11-18: per-user data dir
-      when installed, sources.yaml as package data, mode-aware messages, honest ingest UA, policy coverage.
-      Phase 2 done 2026-11-29: guidance.py (instructions, quota-aware descriptions, plan_trip prompt).
-      Phase 3 (build + clean install test) done 2026-11-29. PyPI README done. Phases 4-5 prepared 2026-11-29:
-      server.json (validated), manifest.json + .mcpbignore (mcpb validated, bundle runs). Owner runs the uploads
-      (runbook in docs/publishing.md). Next: decision 18, release
+- [x] Publish the MCP server as `india-flights-mcp` (docs/publishing.md, decision 18): 0.1.0 released 2026-11-29 on
+      PyPI, the MCP Registry (io.github.rkZ-10/india-flights-mcp) and GitHub release v0.1.0 (.mcpb). Owner runs every
+      upload; "Releasing the next version" checklist in docs/publishing.md
+- [ ] Release 0.1.1 (built, not uploaded): bundle run mode for tool hints, checkout-only DGCA note, ingest
+      "read from file" / "not saved", tests isolated from real data folders
 - [ ] Host travel-mcp as a remote Claude connector so others use it on their own subscription ("option 1")
 - [ ] Run scripts/probe_booking.py to confirm airline-direct sellers; use booking fare types in answers
 - [x] IX/SG/9I policy sources (IX + SpiceJet = manual saves: robots.txt / JS / empty fetch); ingest honours robots.txt

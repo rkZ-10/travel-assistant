@@ -25,7 +25,8 @@
 4. Delay alerts for a booked flight: poll AirLabs only in the hours before departure.
 5. Host travel-mcp as a remote MCP server people add to Claude as a custom connector, so others can
    use the tools on their own Claude subscription. Needs a public host and protection for the
-   SerpApi/AirLabs quotas (per-user keys or rate limits).
+   SerpApi/AirLabs quotas (per-user keys or rate limits). For now the server ships as a local install
+   instead (PyPI, MCP Registry, Claude Desktop bundle; [decision 18](decisions.md)).
 6. After 2026-10-30: renew AirLabs or switch status providers (one config change).
 7. ~~Optional Kafka event stream~~ (done 2026-10-16, [kafka.md](kafka.md)). Possible next steps: a
    schema registry if the envelope ever needs a breaking change, and showing quota-tally numbers

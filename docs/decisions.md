@@ -129,3 +129,29 @@ Most recent last. Each entry gives the context, the decision, and the consequenc
   with idempotent consumers (overwrite by `run_id`, dedupe on `(run_id, seq)`). Not exactly-once.
   The producer fails open: a full local queue drops that event with a warning, and CLIs flush for at
   most 2 s on exit.
+
+### 18. Share the MCP server as a local install (PyPI, MCP Registry, .mcpb), not a hosted service (2026-11-29)
+- Goal: other people use the tools from their own MCP client. Two ways were open: publish a package they run on their
+  own computer, or host the server as a remote connector (roadmap item 5).
+- **Chosen: local install, three ways in.** The PyPI package `india-flights-mcp` (run with `uvx`), its entry in the
+  MCP Registry (`io.github.rkZ-10/india-flights-mcp`, pointing at the PyPI package), and a Claude Desktop bundle
+  (`.mcpb`, a GitHub release asset) for one-click installs. stdio transport, as desktop clients expect. Released as
+  0.1.0 on 2026-11-29; how to release is in `docs/publishing.md`.
+- Why not hosting, for now:
+  - **Keys and quota.** Each user brings their own SerpApi key (about 250 searches a month free) and, if they want,
+    AirLabs. A hosted server would either spend my keys on everyone, so one month's quota would be gone in days, or
+    collect other people's keys and store them for them. Locally the key stays in the user's own client config.
+  - **Policy pages.** IndiGo, Air India, Air India Express and SpiceJet pages can't be fetched (bot blocks, robots.txt,
+    JavaScript shells; decision 6). Each user saves their own copy from their own browser, for their own use. A hosted
+    index would mean serving my copies of airline pages to strangers.
+  - **Personal data.** Preferences are a JSON file on the user's computer. Hosting would need accounts, auth and
+    per-user storage for data that has no reason to leave the machine.
+  - **Claude access.** Decision 16: the Agent SDK terms don't allow offering my claude.ai login to others. With a local
+    server, people use their own Claude client and subscription; nothing of mine is in the path.
+  - **Running it.** No server, uptime, abuse handling or bill for a one-maintainer portfolio project.
+- **Consequences.** Users need uv (Python 3.12+ comes with it), a few hundred MB of dependencies and a ~70 MB
+  embedding model on first ingest, and a manual step for the hand-saved airlines (`travel-rag save-pages`). Updates
+  reach people only when their client fetches a new version. I get no usage data. All messages name
+  commands that work in the user's install (`config.run_mode()`), since an installed copy has no repo to point to.
+- Hosting stays possible (roadmap item 5): it would need per-user keys or OAuth, per-user quotas and
+  preferences, and an answer for the hand-saved pages.
