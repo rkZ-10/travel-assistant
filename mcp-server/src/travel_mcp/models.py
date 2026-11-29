@@ -5,6 +5,7 @@ Kept deliberately compact: these go straight into an LLM's context window.
 from __future__ import annotations
 
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -181,3 +182,25 @@ class PolicySource(BaseModel):
     note: str | None = None
     indexed: bool | None = Field(None, description="Whether this source is in the search index")
     how_to_add: str | None = Field(None, description="Set when the source isn't indexed: how to add it")
+
+
+class IndexBuildState(BaseModel):
+    """The build_policy_index tool's run, as list_policy_sources and the tool itself report it."""
+
+    status: Literal["idle", "running", "done", "failed"] = Field(
+        description="idle: not run since the server started. running / done / failed: the latest run"
+    )
+    phase: str | None = Field(None, description="While running: fetching and reading sources, downloading the "
+                              "embedding model (first run only) or indexing")
+    started_at: str | None = None
+    finished_at: str | None = None
+    refresh: bool = False
+    summary: str | None = Field(None, description="When done: what was indexed and how each source went")
+    failed_sources: list[str] = Field(default_factory=list, description="When done: sources that failed, with why")
+    not_saved: int = Field(0, description="When done: hand-saved pages that aren't saved yet")
+    message: str | None = None
+
+
+class PolicySources(BaseModel):
+    index_build: IndexBuildState = Field(description="The build_policy_index tool's latest run")
+    sources: list[PolicySource]

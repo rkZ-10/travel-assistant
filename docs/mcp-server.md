@@ -11,15 +11,18 @@ Python, MCP SDK **v2** (`from mcp.server.mcpserver import MCPServer`; v2 renamed
 | `get_route_departures` | AirLabs `/schedules` | **Only registered when `AIRLABS_API_KEY` is set.** Route departures in the next ~12 h, one row per operating flight |
 | `get_api_usage` | local | Calls used this month against each provider's budget |
 | `search_policies` | local index | RAG over airline and DGCA pages, plus `coverage` (which asked-about airlines are indexed); see [rag.md](rag.md) |
-| `list_policy_sources` | local | Sources, whether each is indexed (and how to add it), fetch dates, age, stale warnings |
+| `list_policy_sources` | local | `{index_build, sources}`: each source, whether it's indexed (and how to add it), fetch dates, age, stale warnings; plus the latest `build_policy_index` run (idle / running and its phase / done with a summary / failed with why) |
+| `build_policy_index` | the sources in `sources.yaml` | Runs `travel-rag ingest`'s routine (`rag/build.py`) in a background thread and returns at once. One run at a time: a second call reports the one in progress. Only parameter: `refresh`. Annotated `open_world_hint=True, read_only_hint=False, destructive_hint=False`. Searches keep using the previous index (the build uses its own SQLite connection; the server's index reloads when it's done) |
 | `get_travel_preferences` | local | Saved defaults |
 | `update_travel_preferences` | local | Partial update, `clear` to reset, validated, change log kept |
 | `get_booking_options` | SerpApi (booking token) | Sellers (airline direct first), fare types with prices, and the redirect URL plus form data for one itinerary. Costs 1 search, so it's meant for user clicks. Links last about 10 min |
 
-All read tools are annotated `read_only_hint`. `update_travel_preferences` is the only write.
+All read tools are annotated `read_only_hint`. The writes are `update_travel_preferences` and `build_policy_index`.
+The agent may call neither without approval: it's denied `build_policy_index` outright (`guard.py`), since the owner
+builds the index with `travel-rag ingest`.
 
 **AirLabs is an optional extra.** `build_server` registers `get_flight_status` and `get_route_departures` only when
-`AIRLABS_API_KEY` is set. Without it the server offers 7 tools, and the instructions (`guidance.instructions(False)`)
+`AIRLABS_API_KEY` is set. Without it the server offers 8 tools, and the instructions (`guidance.instructions(False)`)
 drop the status lines and tell the model live status isn't available, so it says so instead of guessing.
 `get_api_usage` still lists AirLabs as `configured: false`. SerpApi stays required for the search tools, which return
 a missing-key message when called without it.
@@ -39,7 +42,7 @@ tells them the rules itself (`guidance.py`):
   status tools only for the next ~12 h, `get_booking_options` only when the user asks to book.
   **Length limit:** Claude Code keeps only about the first 2,048 characters of a server's instructions
   (found in the 2026-11-29 eval transcripts: the old 2,416-character text lost its preferences rule). The
-  text is 1,613 characters, a test fails above 2,000, and a client that cuts harder loses the least
+  text is 1,749 characters, a test fails above 2,000, and a client that cuts harder loses the least
   important sections first.
 - **Tool descriptions:** `search_flights` and `get_booking_options` state their quota cost, built from
   `Settings` (budget, safety stop, cache TTL), so the text follows the configured numbers.
@@ -106,6 +109,6 @@ The server runs in one of two modes. **Checkout** (from this repo) reads keys fr
 
 ## Tests
 
-`uv run pytest` runs 149 offline tests using `httpx.MockTransport`. The fixtures include real
+`uv run pytest` runs 158 offline tests using `httpx.MockTransport`. The fixtures include real
 recorded SerpApi and AirLabs responses (keys and IP data scrubbed). `scripts/smoke_live.py
 [--record]` makes 2 real calls.

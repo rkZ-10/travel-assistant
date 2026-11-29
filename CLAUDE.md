@@ -7,7 +7,7 @@ server design, RAG, agent construction and evals. Full docs are in `docs/` (star
 **Keep this file and `docs/` up to date when you change behaviour.**
 
 ## Status (2026-10-16)
-- [x] MCP server: search (SerpApi Google Flights), status (AirLabs, optional: tools registered only with a key), booking options, 9 tools (7 without AirLabs)
+- [x] MCP server: search (SerpApi Google Flights), status (AirLabs, optional: tools registered only with a key), booking options, policy index build (build_policy_index), 10 tools (8 without AirLabs)
 - [x] RAG: airline + DGCA policies, hybrid retrieval, freshness and block-page checks
 - [x] Preferences: get/update tools, approval-gated writes
 - [x] Agent: Claude Agent SDK planner with code-enforced guardrails and traces
@@ -21,7 +21,8 @@ server design, RAG, agent construction and evals. Full docs are in `docs/` (star
       PyPI, the MCP Registry (io.github.rkZ-10/india-flights-mcp) and GitHub release v0.1.0 (.mcpb). Owner runs every
       upload; "Releasing the next version" checklist in docs/publishing.md
 - [ ] Release 0.1.1 (built, not uploaded): bundle run mode for tool hints, checkout-only DGCA note, ingest
-      "read from file" / "not saved", tests isolated from real data folders
+      "read from file" / "not saved", tests isolated from real data folders,
+      build_policy_index tool (background ingest; closes the bundle's no-uv gap)
 - [ ] Host travel-mcp as a remote Claude connector so others use it on their own subscription ("option 1")
 - [ ] Run scripts/probe_booking.py to confirm airline-direct sellers; use booking fare types in answers
 - [x] IX/SG/9I policy sources (IX + SpiceJet = manual saves: robots.txt / JS / empty fetch); ingest honours robots.txt
@@ -32,7 +33,7 @@ server design, RAG, agent construction and evals. Full docs are in `docs/` (star
 ```
 mcp-server/   travel_mcp: server.py (tools), providers/ (serpapi, airlabs, base CachedHTTP),
               guidance.py (what MCP clients are told), cache.py (SQLite TTL + quota), preferences.py, models.py, rag/ (extract, chunk,
-              ingest, index, save_pages, cli). CLIs: india-flights-mcp (= travel-mcp), travel-rag
+              ingest, index, build (ingest routine + background builder), save_pages, cli). CLIs: india-flights-mcp (= travel-mcp), travel-rag
 rag/          manual/ + snapshots/ (gitignored captured pages); the source list is package data:
               mcp-server/src/travel_mcp/rag/sources.yaml
 agent/        travel_agent: runner.py, guard.py, hooks.py (guard+timing+events), activity.py (labels),
@@ -99,7 +100,7 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
 
 ## Commands
 ```powershell
-cd mcp-server; python -m uv run pytest                       # 149 tests
+cd mcp-server; python -m uv run pytest                       # 158 tests
 python -m uv run travel-rag ingest | sources | query "..." | save-pages [--all|--only ID] [--no-ingest]
 cd ..\agent;   python -m uv run pytest                       # 110 tests (+3 skipped: live, 2 need the kafka extra)
 python -m uv run travel-agent ask "..." -v | chat | web [--open]

@@ -90,10 +90,14 @@ how the copy runs (`config.run_mode()`):
 | Mode | Detected by | Command shown |
 |---|---|---|
 | checkout | this repo's source tree | `travel-rag ...` |
-| uvx | its throwaway env in uv's cache (`<cache>/archive-v0/<id>`) | `uvx --from india-flights-mcp travel-rag ...` |
-| bundle | the Claude Desktop .mcpb: its `.venv` sits next to `manifest.json` | the uvx form (same data folder; nothing is on PATH) |
+| uvx | its throwaway env in uv's cache (`<cache>/archive-v0/<id>`) | `uvx --from india-flights-mcp travel-rag ...`; MCP hints name the `build_policy_index` tool first |
+| bundle | the Claude Desktop .mcpb: its `.venv` sits next to `manifest.json` | the uvx form (same data folder; nothing is on PATH); MCP hints name the `build_policy_index` tool first, since a bundle user may have no uv |
 | path | `travel-rag` on PATH and not started by `uv run` (pip, `uv tool install`) | `travel-rag ...` |
 | unknown | anything else | `travel-rag ...`, plus the uvx form once: a footer line in the CLI, a sentence in `list_policy_sources`'s description |
+
+`travel-rag ingest` and the `build_policy_index` tool run the same routine (`rag/build.py` `ingest_and_index`):
+sources.yaml only, robots.txt first, the honest User-Agent, hand-saved pages read from disk. The tool runs it in a
+background thread, one run at a time, and reports its phase, including the first-run model download.
 
 Ingest output labels hand-saved pages `read from file`, never `fetched`. A hand-saved page that isn't there yet is
 `not saved` (not a failure), and the run ends with one line pointing to `save-pages`.

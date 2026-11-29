@@ -9,7 +9,7 @@ can't drift from what the code enforces.
 """
 from __future__ import annotations
 
-from .config import RunMode, Settings, rag_command, uvx_footer
+from .config import BUILD_TOOL, RunMode, Settings, rag_command, uvx_footer
 
 # Clients may cut long instructions (Claude Code keeps about the first 2,048 characters), so this stays
 # under 2,000 (a test enforces it) with sections in order of importance: whatever gets cut matters least.
@@ -27,6 +27,9 @@ both numbers and check the arithmetic.
 
 Preferences: save with update_travel_preferences only what the user stated as lasting, and only with \
 their agreement (your client may ask them to approve); if it might be a one-off, ask first.
+
+Index: build_policy_index fetches the official airline and DGCA pages; call it only when the user \
+asks, or after telling them it will.
 
 Trips: call get_travel_preferences first and use them as defaults; what the user says now overrides \
 them. Say which you applied. If origin, destination or date is missing, ask; state the exact date \
@@ -98,11 +101,25 @@ a basic search price.\
 def list_policy_sources_description(mode: RunMode | None = None) -> str:
     text = (
         "Which policy sources are configured, whether each is indexed (and how to add it if not), and "
-        "when each was last fetched. The user saves browser-only pages themselves; "
+        f"when each was last fetched, plus the state of the latest {BUILD_TOOL} run (running and in which "
+        "phase, done, or failed and why). The user saves browser-only pages themselves; "
         f"{rag_command('save-pages', mode)} walks them through all of them at once."
     )
     footer = uvx_footer(mode)
     return f"{text} {footer}" if footer else text
+
+
+BUILD_POLICY_INDEX_DESCRIPTION = """\
+Build or update the local policy index from the official sources this server is configured with \
+(airline pages and DGCA rules; there is no way to add others). Pages are fetched over the network after \
+checking each site's robots.txt, with an honest User-Agent; pages the user saved from a browser are read \
+from disk. The first run also downloads the ~70 MB embedding model.
+
+Call it only when the user asks, or after telling them it fetches those pages. It returns at once and \
+runs in the background (a minute or two); list_policy_sources shows progress and the result. Only one \
+run at a time. refresh=true re-fetches pages that are still fresh; otherwise only missing or old ones \
+are fetched. Searches keep using the previous index until the run finishes.\
+"""
 
 PLAN_TRIP_DESCRIPTION = "Plan a domestic flight: preferences, one search, a shortlist, fare rules with citations."
 

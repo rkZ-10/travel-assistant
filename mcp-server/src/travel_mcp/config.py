@@ -117,6 +117,19 @@ def ingest_command(mode: RunMode | None = None) -> str:
     return rag_command("ingest", mode)
 
 
+BUILD_TOOL = "build_policy_index"
+
+
+def index_step(refresh: bool = False, mode: RunMode | None = None) -> str:
+    """How to (re)build the index, for MCP-facing hints. Under uvx and in the bundle the user may have no
+    shell command to hand (the bundle needs no uv of their own), so the MCP tool comes first."""
+    cmd = rag_command("ingest --refresh" if refresh else "ingest", mode)
+    if (mode or RUN_MODE) in ("uvx", "bundle"):
+        tool = f"the {BUILD_TOOL} tool" + (" with refresh=true" if refresh else "")
+        return f"call {tool} (or run {cmd})"
+    return f"run {cmd}"
+
+
 def uvx_footer(mode: RunMode | None = None) -> str | None:
     """When the plain command may not be on the user's PATH: one line at the end of CLI output, and
     once in the list_policy_sources description for MCP clients (the tool hints name the plain form)."""

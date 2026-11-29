@@ -26,7 +26,8 @@ agent, and you don't need this repo.
 | **Any MCP client, with [uv](https://docs.astral.sh/uv/)** | Command `uvx`, args `["india-flights-mcp"]`, keys in `env` ([config for Claude Desktop](mcp-server/README.md#claude-desktop)). Claude Code: `claude mcp add india-flights --scope user --env SERPAPI_KEY=your-key -- uvx india-flights-mcp` |
 | **MCP Registry** | Listed as [`io.github.rkZ-10/india-flights-mcp`](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.rkZ-10/india-flights-mcp), for clients and directories that install from the registry |
 
-Then build the policy index once with `uvx --from india-flights-mcp travel-rag ingest`. IndiGo, Air India, Air India
+Then build the policy index once with `uvx --from india-flights-mcp travel-rag ingest` (from 0.1.1 you can also ask
+Claude to build it). IndiGo, Air India, Air India
 Express and SpiceJet pages have to be saved from your browser; `uvx --from india-flights-mcp travel-rag save-pages`
 walks you through them. Full guide: [mcp-server/README.md](mcp-server/README.md) (also the
 [PyPI page](https://pypi.org/project/india-flights-mcp/)).
@@ -66,7 +67,7 @@ Booking and payment happen on the seller's site. The assistant never books or pa
 
 | Folder | What it does | Backed by |
 |---|---|---|
-| [`mcp-server/`](mcp-server/README.md) | 9 MCP tools: flight search, booking options, day-of-travel status (optional AirLabs key), policy search, preferences, quota usage | SerpApi (Google Flights) · AirLabs · SQLite |
+| [`mcp-server/`](mcp-server/README.md) | 10 MCP tools: flight search, booking options, day-of-travel status (optional AirLabs key), policy search and index build, preferences, quota usage | SerpApi (Google Flights) · AirLabs · SQLite |
 | [`rag/`](rag/README.md) | Official IndiGo, Air India, Akasa and DGCA pages → hybrid retrieval with citations and freshness checks | SQLite FTS5 + local bge-small embeddings (RRF) |
 | [`agent/`](agent/README.md) | Trip planner: preferences → search → fare rules and DGCA rights → cited recommendation, with guardrails enforced in code | Claude Agent SDK |
 | [`ui/`](docs/ui.md) | Browser chat with live tool activity, flight cards with **"Book on IndiGo ↗"** redirects and expiry countdowns, and a preferences panel | React + Vite + Tailwind, FastAPI |

@@ -66,6 +66,8 @@ async def test_guard_blocks_booking_lookup_and_allows_ui_tool_only_in_web_mode()
     g = ToolGuard()
     d = await g.decide("mcp__travel__get_booking_options", {})
     assert not d.allow and "user clicks" in d.reason
+    d = await g.decide("mcp__travel__build_policy_index", {"refresh": True})
+    assert not d.allow and "travel-rag ingest" in d.reason
     assert not (await g.decide("mcp__ui__show_flight_cards", {})).allow
     web = ToolGuard(ui_tools=frozenset({"mcp__ui__show_flight_cards"}))
     assert (await web.decide("mcp__ui__show_flight_cards", {})).allow

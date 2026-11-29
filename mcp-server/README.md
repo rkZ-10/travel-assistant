@@ -20,7 +20,8 @@ documentation: [github.com/rkZ-10/travel-assistant](https://github.com/rkZ-10/tr
 | `get_route_departures` | AirLabs (optional) | What's leaving on a route in the next ~12 hours |
 | `get_api_usage` | local | API calls used this month against your budget |
 | `search_policies` | local index | Baggage, fare types, change and cancellation fees, refunds, DGCA compensation: cited passages with the date each page was captured, and which airlines aren't covered |
-| `list_policy_sources` | local | Which policy pages are indexed, when they were captured, and how to add the rest |
+| `list_policy_sources` | local | Which policy pages are indexed, when they were captured, how to add the rest, and how the latest index build went |
+| `build_policy_index` | official airline and DGCA pages | Builds or updates the policy index in the background: the same as `travel-rag ingest`. Called only when you ask, or after Claude tells you it fetches those pages |
 | `get_travel_preferences` / `update_travel_preferences` | local | Your defaults: home airport, airlines to prefer or avoid, stops, departure window, budget… |
 
 It also offers a `plan_trip` prompt, and tells the model how to use the tools well: answer fare rules only from the
@@ -102,16 +103,21 @@ with `claude mcp list`.
 ## First run: build the policy index
 
 Fare-rule and refund answers come from a local index of official airline pages and DGCA rules. It starts empty.
-Build it once:
+Build it once, either way:
 
-```shell
-uvx --from india-flights-mcp travel-rag ingest
-uvx --from india-flights-mcp travel-rag sources
-```
+- **Ask Claude** to build the policy index. It calls `build_policy_index`, which runs in the background (a minute or
+  two; ask "is the policy index ready?" to check). Nothing else to install, so this suits the Claude Desktop bundle.
+- **Or from a terminal:**
 
-The first `ingest` downloads the embedding model, **about 70 MB**, which then runs locally (no API key, nothing
+  ```shell
+  uvx --from india-flights-mcp travel-rag ingest
+  uvx --from india-flights-mcp travel-rag sources
+  ```
+
+Both fetch only the official pages this package lists, check each site's robots.txt first, identify themselves
+honestly, and read hand-saved pages from your disk. The first build downloads the embedding model, **about 70 MB**, which then runs locally (no API key, nothing
 sent anywhere). The first install of the server itself is also a few hundred MB of dependencies (ONNX Runtime, NumPy).
-Re-run `ingest` every month or two; answers warn when a page was captured more than 60 days ago.
+Rebuild every month or two; answers warn when a page was captured more than 60 days ago.
 
 ## Which airlines are covered
 

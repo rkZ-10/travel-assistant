@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from ..config import ingest_command, pages_path, rag_command
+from ..config import index_step, pages_path, rag_command
 from ..models import PolicyCoverage
 from .sources import AIRLINE_NAMES, Source
 
@@ -50,10 +50,10 @@ SAVE_PAGES_HINT = (
 
 def how_to_add(source: Source) -> str:
     if source.file and source.url and not source.file_path().exists():
-        return f"save {source.url} from a browser as {pages_path(source.file)}, then run {ingest_command()}"
+        return f"save {source.url} from a browser as {pages_path(source.file)}, then {index_step()}"
     if source.file and not source.file_path().exists():
-        return f"add {pages_path(source.file)}, then run {ingest_command()}"
-    return f"run {ingest_command()}"
+        return f"add {pages_path(source.file)}, then {index_step()}"
+    return index_step()
 
 
 def coverage(

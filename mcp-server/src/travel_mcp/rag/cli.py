@@ -6,7 +6,8 @@ import sys
 from pathlib import Path
 
 from ..config import RAG_DIR, Settings, ensure_manual_dir, ingest_command, pages_path, rag_command, uvx_footer
-from .coverage import how_to_add, name
+from .build import ingest_and_index
+from .coverage import name
 from .index import FastEmbedder, PolicyIndex
 from .ingest import fetch_all, load_snapshot
 from .sources import MAX_AGE_DAYS, age_days, load_sources, staleness_warning
@@ -18,21 +19,28 @@ def _index(settings: Settings) -> PolicyIndex:
     )
 
 
-def _ingest(settings: Settings, sources: list, refresh: bool = False) -> int:
-    print(f"Updating {len(sources)} source(s): fetching web pages, reading hand-saved files...")
-    failed = unsaved = 0
-    for r in fetch_all(sources, refresh=refresh):
-        mark = {"fetched": "+", "read": "+", "cached": "=", "re-extracted": "~", "not saved": "-", "failed": "!"}
+def _print_reports(reports: list) -> None:
+    mark = {"fetched": "+", "read": "+", "cached": "=", "re-extracted": "~", "not saved": "-", "failed": "!"}
+    for r in reports:
         label = "read from file" if r.status == "read" else r.status
-        failed += r.status == "failed"
-        unsaved += r.status == "not saved"
         print(f"  {mark[r.status]} {r.source_id:<28} {label:<14} {r.detail}")
-    if unsaved:
+    if unsaved := sum(r.status == "not saved" for r in reports):
         print(f"{unsaved} hand-saved page(s) not saved yet: {rag_command('save-pages')} walks you through them.")
-    print("Building index (first run downloads the embedding model, ~70 MB)...")
-    counts = _index(settings).rebuild(load_sources())
-    total = sum(counts.values())
-    print(f"Indexed {total} chunks from {len(counts)} source(s).")
+
+
+def _phase(text: str) -> None:
+    if not text.startswith("fetching"):  # the fetch is announced above, with its per-source lines
+        print(f"{text[0].upper()}{text[1:]}...")
+
+
+def _ingest(settings: Settings, sources: list, refresh: bool = False) -> int:
+    """The same ingest as the build_policy_index tool (rag/build.py), printed as it goes."""
+    print(f"Updating {len(sources)} source(s): fetching web pages, reading hand-saved files...")
+    reports, counts = ingest_and_index(
+        _index(settings), sources, refresh, _phase, fetch=fetch_all, after_fetch=_print_reports
+    )
+    print(f"Indexed {sum(counts.values())} chunks from {len(counts)} source(s).")
+    failed = any(r.status == "failed" for r in reports)
     return 1 if failed and not counts else 0
 
 

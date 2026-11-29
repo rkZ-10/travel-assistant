@@ -42,7 +42,7 @@ The guard runs before the permission check, so it can deny even auto-allowed too
 `booking_token`s), a label and a note. The backend fills each card from the recorded search result
 and rejects flights that weren't in this conversation's results. Flight numbers replaced tokens as
 the main key after a real run where the model garbled a long token while copying it. The guard's `AGENT_DENIED` list stops the agent calling `get_booking_options`: booking links
-are fetched only on a user click.
+are fetched only on a user click. It also stops `build_policy_index`: the owner builds the index with `travel-rag ingest`.
 
 ## Traces (`trace.py`)
 

@@ -23,11 +23,13 @@ async def test_tools_listed(settings, store):
         tools = {t.name: t for t in (await c.list_tools()).tools}
     assert set(tools) == {
         "search_flights", "get_flight_status", "get_route_departures", "get_api_usage",
-        "search_policies", "list_policy_sources",
+        "search_policies", "list_policy_sources", "build_policy_index",
         "get_travel_preferences", "update_travel_preferences", "get_booking_options",
     }
     assert tools["update_travel_preferences"].annotations.read_only_hint is False
     assert tools["search_flights"].annotations.read_only_hint is True
+    build = tools["build_policy_index"].annotations
+    assert (build.open_world_hint, build.read_only_hint, build.destructive_hint) == (True, False, False)
 
 
 async def test_search_ok(settings, store):
@@ -149,7 +151,7 @@ async def test_status_tools_hidden_without_an_airlabs_key(settings, store):
 
     text, tools, usage = await _listing(replace(settings, airlabs_key=None), store)
     assert not tools & {"get_flight_status", "get_route_departures"}
-    assert len(tools) == 7 and "search_flights" in tools
+    assert len(tools) == 8 and "search_flights" in tools
     flat = " ".join(text.split())
     assert "get_flight_status" not in flat and "get_route_departures" not in flat and "AirLabs plan" not in flat
     assert "Live flight status isn't available here (no AirLabs key is set)" in flat

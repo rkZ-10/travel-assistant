@@ -37,6 +37,10 @@ class FastEmbedder:
         self.cache_dir = cache_dir  # default fastembed cache lives in %TEMP%, which gets wiped
         self._model = None
 
+    def load(self) -> None:
+        """Load the model now (downloading it on first use), so a build can report that step."""
+        self._m()
+
     def _m(self):
         if self._model is None:
             from fastembed import TextEmbedding
@@ -156,6 +160,10 @@ class PolicyIndex:
 
     def indexed_airlines(self) -> set[str]:
         return {a for (a,) in self.db.execute("SELECT DISTINCT airline FROM chunks")}
+
+    def reload(self) -> None:
+        """Drop cached rows and vectors, after another connection rebuilt the index."""
+        self._vecs = self._rows = None
 
     def indexed_source_ids(self) -> set[str]:
         return {s for (s,) in self.db.execute("SELECT DISTINCT source_id FROM chunks")}

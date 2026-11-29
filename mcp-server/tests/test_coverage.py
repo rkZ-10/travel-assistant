@@ -94,6 +94,7 @@ async def test_list_policy_sources_shows_indexed(settings, store, tmp_path):
     srv = _server(settings, store, tmp_path)
     async with Client(srv) as c:
         r = await c.call_tool("list_policy_sources", {})
-    rows = r.structured_content["result"]
+    rows = r.structured_content["sources"]
+    assert r.structured_content["index_build"]["status"] == "idle"
     assert rows and all(row["indexed"] is False for row in rows)  # the real sources.yaml ids aren't in this test index
     assert all(row["how_to_add"] for row in rows)

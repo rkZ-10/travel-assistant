@@ -147,3 +147,24 @@ def test_tests_never_touch_real_folders():
     tmp = Path(tempfile.gettempdir()).resolve()
     for p in (config.RAG_DIR, config.resolve_data_dir()):
         assert tmp in Path(p).resolve().parents and "travel-mcp-tests-" in str(p)
+
+
+def test_bundle_and_uvx_hints_name_the_build_tool():
+    from travel_mcp.config import index_step
+
+    for mode in ("bundle", "uvx"):
+        step = index_step(mode=mode)
+        assert step.startswith("call the build_policy_index tool (or run `uvx --from india-flights-mcp travel-rag ingest`")
+        assert "with refresh=true" in index_step(refresh=True, mode=mode) and "--refresh" in index_step(True, mode)
+    for mode in ("checkout", "path", "unknown"):
+        assert index_step(mode=mode) == "run `travel-rag ingest`"
+
+
+def test_instructions_say_when_to_build_the_index():
+    from travel_mcp.guidance import instructions
+
+    for status in (True, False):
+        text = " ".join(instructions(status).split())
+        assert "build_policy_index fetches the official airline and DGCA pages; call it only when the user asks, " \
+               "or after telling them it will." in text
+        assert len(instructions(status)) <= 2000

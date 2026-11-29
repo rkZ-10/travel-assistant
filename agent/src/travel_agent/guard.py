@@ -18,6 +18,8 @@ from .config import TRAVEL_TOOLS, bare_name
 AGENT_DENIED = {
     "get_booking_options": "Booking links are fetched by the UI only when the user clicks 'See booking options' "
     "(each lookup costs quota). Use show_flight_cards to offer them.",
+    "build_policy_index": "The policy index is built by the owner with `travel-rag ingest`, not by the assistant. "
+    "If passages are missing, say the rules weren't checked.",
 }
 
 Approver = Callable[[str, dict[str, Any]], Awaitable[bool]]

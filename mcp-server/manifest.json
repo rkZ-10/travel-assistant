@@ -4,7 +4,7 @@
   "display_name": "India Flights",
   "version": "0.1.1",
   "description": "Indian domestic flights: live fares, flight status, airline fare rules and DGCA passenger rights, with citations.",
-  "long_description": "Search live fares (Google Flights via SerpApi), check day-of-travel flight status (AirLabs, optional), and ask about baggage, change and cancellation fees, refunds and DGCA compensation, answered from official airline pages with citations. Uses your own free API keys. After installing, build the policy index once with `uvx --from india-flights-mcp travel-rag ingest`; IndiGo, Air India, Air India Express and SpiceJet pages are saved from your browser with `travel-rag save-pages`. Data stays in your user data folder. Not affiliated with any airline, Google, SerpApi, AirLabs or DGCA.",
+  "long_description": "Search live fares (Google Flights via SerpApi), check day-of-travel flight status (AirLabs, optional), and ask about baggage, change and cancellation fees, refunds and DGCA compensation, answered from official airline pages with citations. Uses your own free API keys. After installing, ask Claude to build the policy index (or run `uvx --from india-flights-mcp travel-rag ingest`); IndiGo, Air India, Air India Express and SpiceJet pages are saved from your browser with `travel-rag save-pages`. Data stays in your user data folder. Not affiliated with any airline, Google, SerpApi, AirLabs or DGCA.",
   "author": {
     "name": "Arkesh",
     "url": "https://github.com/rkZ-10"
@@ -87,6 +87,10 @@
     {
       "name": "list_policy_sources",
       "description": "Which policy pages are indexed and how to add the rest"
+    },
+    {
+      "name": "build_policy_index",
+      "description": "Fetch the official airline and DGCA pages and build the policy index, with your agreement"
     },
     {
       "name": "get_travel_preferences",

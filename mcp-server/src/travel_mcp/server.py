@@ -6,7 +6,8 @@ Tools
   get_route_departures  what's leaving on a route in the next ~12 h (AirLabs; only with AIRLABS_API_KEY)
   get_api_usage         monthly quota used per provider
   search_policies       baggage / fare-rule / refund / DGCA passages, with citations (RAG)
-  list_policy_sources   what's indexed and when it was fetched
+  list_policy_sources   what's indexed and when it was fetched, and the latest index build
+  build_policy_index    fetch/read the configured sources and rebuild the index, in the background
   get_travel_preferences / update_travel_preferences   your saved defaults
   get_booking_options   sellers, fare types and redirect links for one itinerary (UI, on click)
 
@@ -29,8 +30,9 @@ from pydantic import Field
 
 from . import __version__
 from .cache import QuotaExceeded, Store
-from .config import Settings, ensure_manual_dir, ingest_command
+from .config import Settings, ensure_manual_dir, index_step
 from .guidance import (
+    BUILD_POLICY_INDEX_DESCRIPTION,
     PLAN_TRIP_DESCRIPTION,
     SEARCH_POLICIES_DESCRIPTION,
     booking_options_description,
@@ -41,9 +43,11 @@ from .guidance import (
 )
 from .models import (
     BookingOptions,
+    IndexBuildState,
     PolicyPassage,
     PolicySearchResult,
     PolicySource,
+    PolicySources,
     QuotaReport,
     SearchResult,
     SortBy,
@@ -53,6 +57,7 @@ from .models import (
 from .preferences import PreferenceStore, Preferences, PreferencesUpdate, PreferencesUpdateResult
 from .providers.airlabs import AirLabsStatusProvider
 from .providers.base import CachedHTTP, FlightSearchProvider, FlightStatusProvider, ProviderError
+from .rag.build import IndexBuilder
 from .rag.coverage import airlines_in_query, coverage, how_to_add
 from .rag.index import FastEmbedder, PolicyIndex
 from .rag.ingest import load_snapshot
@@ -73,6 +78,12 @@ class Services:
     status: FlightStatusProvider
     prefs: PreferenceStore | None = None
     policies: "PolicyIndex | None" = None
+    builder: IndexBuilder | None = None  # build_policy_index; made from `policies` when not given
+
+    def index_builder(self) -> IndexBuilder | None:
+        if self.builder is None and self.policies is not None:
+            self.builder = IndexBuilder(self.policies.path, self.policies.embedder, on_done=self.policies.reload)
+        return self.builder
 
 
 def build_services(settings: Settings | None = None) -> Services:
@@ -294,9 +305,8 @@ def build_server(services: Services | None = None) -> MCPServer:
     ) -> PolicySearchResult:
         idx = svc.policies
         if idx is None or idx.count() == 0:
-            raise ToolError(
-                f"Policy index is empty. Run {ingest_command()} first."
-            )
+            step = index_step()
+            raise ToolError(f"Policy index is empty. To build it, {step}.")
         if (msg := idx.model_mismatch()):
             raise ToolError(msg)
         sources = load_sources()
@@ -333,7 +343,7 @@ def build_server(services: Services | None = None) -> MCPServer:
         description=list_policy_sources_description(),
         annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
     )
-    def list_policy_sources() -> list[PolicySource]:
+    def list_policy_sources() -> PolicySources:
         out = []
         in_index = svc.policies.indexed_source_ids() if svc.policies is not None else None
         for src in load_sources():
@@ -348,7 +358,26 @@ def build_server(services: Services | None = None) -> MCPServer:
                 indexed=indexed,
                 how_to_add=how_to_add(src) if indexed is False else None,
             ))
-        return out
+        builder = svc.index_builder()
+        return PolicySources(
+            index_build=builder.state() if builder else IndexBuildState(status="idle"),
+            sources=out,
+        )
+
+    @mcp.tool(
+        description=BUILD_POLICY_INDEX_DESCRIPTION,
+        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=True),
+    )
+    def build_policy_index(
+        refresh: Annotated[
+            bool, Field(description="Re-fetch pages even if they're still fresh (default: only missing or old ones)")
+        ] = False,
+    ) -> IndexBuildState:
+        # No URL or source parameters: the run always covers the package's own sources.yaml.
+        builder = svc.index_builder()
+        if builder is None:
+            raise ToolError("The policy index isn't available in this server.")
+        return builder.start(refresh)
 
     # ---------------------------------------------------------- prompts ----
     @mcp.prompt(name="plan_trip", description=PLAN_TRIP_DESCRIPTION)

@@ -7,7 +7,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, model_validator
 
-from ..config import CHECKOUT_ROOT, RAG_DIR, ingest_command, pages_path, rag_command
+from ..config import CHECKOUT_ROOT, RAG_DIR, index_step, pages_path
 
 SOURCES_FILE = Path(__file__).with_name("sources.yaml")  # package data, ships in the wheel
 SNAPSHOT_DIR = RAG_DIR / "snapshots"
@@ -38,9 +38,9 @@ def staleness_warning(source: "Source", fetched_at: str, now: datetime | None = 
     if days <= MAX_AGE_DAYS:
         return None
     if source.file and source.url:
-        action = f"re-save {source.url} as {pages_path(source.file)}, then run {ingest_command()}"
+        action = f"re-save {source.url} as {pages_path(source.file)}, then {index_step()}"
     else:
-        action = f"run {rag_command('ingest --refresh')}"
+        action = index_step(refresh=True)
     return f"Captured {days} days ago; the policy may have changed. To update: {action}."
 
 

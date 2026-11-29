@@ -153,5 +153,8 @@ Most recent last. Each entry gives the context, the decision, and the consequenc
   embedding model on first ingest, and a manual step for the hand-saved airlines (`travel-rag save-pages`). Updates
   reach people only when their client fetches a new version. I get no usage data. All messages name
   commands that work in the user's install (`config.run_mode()`), since an installed copy has no repo to point to.
+- 0.1.1 adds `build_policy_index`, so the policy index can be built from the client too (a bundle user may have no
+  uv). It fetches only the sources in the package's `sources.yaml`, under the same robots.txt and User-Agent rules as
+  `travel-rag ingest`, and the server tells the model to call it only when the user asks or after telling them.
 - Hosting stays possible (roadmap item 5): it would need per-user keys or OAuth, per-user quotas and
   preferences, and an answer for the hand-saved pages.
