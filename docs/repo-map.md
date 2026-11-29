@@ -43,7 +43,7 @@ Every tracked folder and file, and what it's for. Runtime-only folders (gitignor
 | `src/travel_mcp/rag/save_pages.py` | Guided manual saves: opens each browser-only page in the user's browser, watches Downloads (stdlib polling), checks with ingest's block/empty-page checks, files it under the configured name. No HTTP |
 | `scripts/smoke_live.py` | 2 real API calls; `--record` saves scrubbed fixtures |
 | `scripts/probe_booking.py` | Shows Google's booking sellers for a route (2 searches); `--record` |
-| `tests/` | 140 offline tests (`httpx.MockTransport`, recorded and synthetic fixtures, fake embedder) |
+| `tests/` | 144 offline tests (`httpx.MockTransport`, recorded and synthetic fixtures, fake embedder) |
 
 ## `rag/`: policy sources
 

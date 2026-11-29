@@ -172,7 +172,7 @@ What was checked, and what couldn't be:
 | `india-flights-mcp` on TestPyPI | **Not checked**: test.pypi.org's robots.txt disallows everything for `*`; the upload shows it |
 | sdist + wheel | Built, `twine check --strict` passes; sdist has no tests, scripts, lock, `server.json` or bundle files |
 | `server.json` | `mcp-publisher validate` passes against the live registry |
-| `manifest.json` | `mcpb validate` passes (mcpb 2.1.2); bundle packs to 26 files, 151 KB, unsigned |
+| `manifest.json` | `mcpb validate` passes (mcpb 2.1.2); bundle packs to 26 files, 152 KB, unsigned |
 | Bundle runs | Unpacked and started with the manifest's own command (`uv run --directory <bundle> --frozen india-flights-mcp`, offline from the uv cache): installed mode, 7 tools with the AirLabs field unfilled, missing-key messages correct |
 | Not tested | A real install in Claude Desktop; the registry's ownership check (needs the PyPI page live); the `io.github.rkZ-10` namespace casing at `publish` |
 
@@ -187,13 +187,18 @@ exists.
 
 **1. Build** (already done in `mcp-server/dist/`; repeat after any change):
 
-Built 2026-11-29 (SHA-256). Rebuilding the wheel or sdist changes these, so update this list if you do:
+Rebuilt 2026-11-29 after tidying the `travel-rag sources` hints (SHA-256). Rebuilding the wheel or sdist changes
+these, so update this list if you do:
 
 | File | SHA-256 |
 |---|---|
-| `india_flights_mcp-0.1.0-py3-none-any.whl` | `2d665033e18bc7e82cd698ac532cbd3cb4d3cdf7b4fa5fa73888951e7cf6bdba` |
-| `india_flights_mcp-0.1.0.tar.gz` | `b39a3d7be2e76eebc229504e2faa78d49e9c26101a321a4e89ab6d9220b9cf70` |
-| `india-flights-mcp-0.1.0.mcpb` | `f7ada107a65826d78c8343c9334a1abbbe785cb39bf417aa1c54085039344ff4` |
+| `india_flights_mcp-0.1.0-py3-none-any.whl` | `3ce7ad6c55628b3b5301a4479af9ab938d5454a0b374e65fe1d348737ba6a128` |
+| `india_flights_mcp-0.1.0.tar.gz` | `53348baebba258de3a4947bae485a6c3cd5fcb96020a17cf79e2838d12df0ee9` |
+| `india-flights-mcp-0.1.0.mcpb` | `76bf3fb68552ff7202a12ba3750d8bb151d7989d8300efdc1f0f96b619c946d2` |
+
+TestPyPI keeps the earlier 0.1.0 build (wheel `2d665033...bdba`, sdist `b39a3d7b...cf70`), uploaded and tested
+2026-11-29; an index never accepts a second file under the same name, so it stays there. PyPI is a separate index and
+gets the build above. Steps 2 and 3 are done; step 3's hash is the TestPyPI file.
 
 
 ```powershell
@@ -230,6 +235,9 @@ Also open https://test.pypi.org/project/india-flights-mcp/ and check the README 
 Set-Location "<repo>\mcp-server"
 python -m uv tool run twine upload dist/*.whl dist/*.tar.gz
 python -m uv tool run --isolated --refresh india-flights-mcp --version
+$t = New-Item -ItemType Directory -Force "$env:TEMP\ifm-pypi"
+python -m pip download --no-deps india-flights-mcp==0.1.0 -d $t
+Get-FileHash "$t\india_flights_mcp-0.1.0-py3-none-any.whl"   # must be 3CE7AD6C55628B3B5301A4479AF9AB938D5454A0B374E65FE1D348737BA6A128
 ```
 
 **5. MCP Registry** (after the PyPI page is live: the registry reads the `mcp-name:` line from it). Get

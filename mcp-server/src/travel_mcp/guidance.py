@@ -9,7 +9,7 @@ can't drift from what the code enforces.
 """
 from __future__ import annotations
 
-from .config import Settings
+from .config import Settings, rag_command
 
 # Clients may cut long instructions (Claude Code keeps about the first 2,048 characters), so this stays
 # under 2,000 (a test enforces it) with sections in order of importance: whatever gets cut matters least.
@@ -94,6 +94,12 @@ make a separate call with airlines=["DGCA"]. Put the fare type in the query (e.g
 cancellation fee") so the right fee row comes back, and don't quote a premium fare type's fees for \
 a basic search price.\
 """
+
+LIST_POLICY_SOURCES_DESCRIPTION = (
+    "Which policy sources are configured, whether each is indexed (and how to add it if not), and "
+    "when each was last fetched. The user saves browser-only pages themselves; "
+    f"{rag_command('save-pages')} walks them through all of them at once."
+)
 
 PLAN_TRIP_DESCRIPTION = "Plan a domestic flight: preferences, one search, a shortlist, fare rules with citations."
 

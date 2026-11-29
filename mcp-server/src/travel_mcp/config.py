@@ -11,9 +11,12 @@ Two modes:
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+import shutil
+import sys
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 from platformdirs import user_data_dir
@@ -69,15 +72,52 @@ def pages_path(rel: str, rag_dir: Path | None = None, checkout: Path | None = CH
     return str(base / rel)
 
 
-def rag_command(sub: str, checkout: Path | None = CHECKOUT_ROOT) -> str:
-    """How to run `travel-rag <sub>` in this mode, for messages."""
+RunMode = Literal["checkout", "uvx", "path", "unknown"]
+
+
+def run_mode(
+    checkout: Path | None = CHECKOUT_ROOT,
+    prefix: str = sys.prefix,
+    env: Mapping[str, str] = os.environ,
+    which: Callable[[str], str | None] = shutil.which,
+) -> RunMode:
+    """How this copy is running, so messages can show the `travel-rag` command that works there.
+
+    - checkout: this repo (`travel-rag` from its venv);
+    - uvx: `uvx` / `uv tool run` builds a throwaway env in uv's cache (`<cache>/archive-v0/<id>`);
+      `travel-rag` is on PATH only inside that run, so the user needs `uvx --from ... travel-rag`;
+    - path: `travel-rag` is on the user's PATH (pip install, `uv tool install`);
+    - unknown: anything else, e.g. started by `uv run` (the .mcpb bundle), which puts its venv on PATH
+      for the child only (uv sets `UV` for the child).
+    """
     if checkout:
-        return f"`uv run travel-rag {sub}` in mcp-server/"
-    return f"`travel-rag {sub}` (installed with uvx: `uvx --from india-flights-mcp travel-rag {sub}`)"
+        return "checkout"
+    if Path(prefix).parent.name == "archive-v0":
+        return "uvx"
+    if env.get("UV") or not which("travel-rag"):
+        return "unknown"
+    return "path"
 
 
-def ingest_command(checkout: Path | None = CHECKOUT_ROOT) -> str:
-    return rag_command("ingest", checkout)
+RUN_MODE = run_mode()
+UVX_FROM = f"uvx --from {DIST_NAME}"
+
+
+def rag_command(sub: str, mode: RunMode | None = None) -> str:
+    """`travel-rag <sub>` as this copy's user should type it, once, for messages."""
+    prefix = f"{UVX_FROM} " if (mode or RUN_MODE) == "uvx" else ""
+    return f"`{prefix}travel-rag {sub}`"
+
+
+def ingest_command(mode: RunMode | None = None) -> str:
+    return rag_command("ingest", mode)
+
+
+def uvx_footer(mode: RunMode | None = None) -> str | None:
+    """One line for the end of CLI output when the plain command may not be on the user's PATH."""
+    if (mode or RUN_MODE) != "unknown":
+        return None
+    return f"If `travel-rag` isn't found (installed with uvx), run it as `{UVX_FROM} travel-rag <command>`."
 
 
 def missing_key_message(name: str, checkout: Path | None = CHECKOUT_ROOT) -> str:

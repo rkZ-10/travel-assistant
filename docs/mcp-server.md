@@ -106,6 +106,6 @@ The server runs in one of two modes. **Checkout** (from this repo) reads keys fr
 
 ## Tests
 
-`uv run pytest` runs 140 offline tests using `httpx.MockTransport`. The fixtures include real
+`uv run pytest` runs 144 offline tests using `httpx.MockTransport`. The fixtures include real
 recorded SerpApi and AirLabs responses (keys and IP data scrubbed). `scripts/smoke_live.py
 [--record]` makes 2 real calls.

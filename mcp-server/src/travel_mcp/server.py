@@ -31,6 +31,7 @@ from . import __version__
 from .cache import QuotaExceeded, Store
 from .config import Settings, ensure_manual_dir, ingest_command
 from .guidance import (
+    LIST_POLICY_SOURCES_DESCRIPTION,
     PLAN_TRIP_DESCRIPTION,
     SEARCH_POLICIES_DESCRIPTION,
     booking_options_description,
@@ -328,10 +329,11 @@ def build_server(services: Services | None = None) -> MCPServer:
             ],
         )
 
-    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    @mcp.tool(
+        description=LIST_POLICY_SOURCES_DESCRIPTION,
+        annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
+    )
     def list_policy_sources() -> list[PolicySource]:
-        """Which policy sources are configured, whether each is indexed (and how to add it if
-        not), and when each was last fetched."""
         out = []
         in_index = svc.policies.indexed_source_ids() if svc.policies is not None else None
         for src in load_sources():

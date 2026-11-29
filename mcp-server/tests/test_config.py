@@ -68,7 +68,7 @@ def test_messages_name_repo_paths_in_a_checkout(tmp_path):
 
     root = find_checkout(make_checkout(tmp_path))
     assert pages_path("manual/x.html", root / "rag", root) == "rag/manual/x.html"
-    assert "mcp-server/" in ingest_command(root)
+    assert ingest_command("checkout") == "`travel-rag ingest`"
     assert missing_key_message("SERPAPI_KEY", root) == "SERPAPI_KEY is not set in .env"
 
 
@@ -77,7 +77,8 @@ def test_messages_name_real_paths_when_installed(tmp_path):
 
     rag = tmp_path / "data" / "rag"
     assert pages_path("manual/x.html", rag, None) == str(rag / "manual/x.html")
-    assert "mcp-server" not in ingest_command(None) and "uvx --from india-flights-mcp" in ingest_command(None)
+    assert ingest_command("path") == ingest_command("unknown") == "`travel-rag ingest`"
+    assert ingest_command("uvx") == "`uvx --from india-flights-mcp travel-rag ingest`"
     msg = missing_key_message("SERPAPI_KEY", None)
     assert ".env" not in msg and "MCP client" in msg
 
@@ -99,3 +100,17 @@ def test_unfilled_placeholders_and_blanks_mean_no_key(monkeypatch):
         s = Settings.load()
         assert s.airlabs_key is None, repr(unset)
         assert s.serpapi_key == "real-key"
+
+
+def test_run_mode(tmp_path):
+    from travel_mcp.config import run_mode, uvx_footer
+
+    root = find_checkout(make_checkout(tmp_path))
+    found = lambda _name: "/bin/travel-rag"  # noqa: E731
+    uvx_env = str(tmp_path / "uv" / "cache" / "archive-v0" / "LaXUNBp8")
+    assert run_mode(root, uvx_env, {"UV": "uv"}, found) == "checkout"
+    assert run_mode(None, uvx_env, {"UV": "uv"}, found) == "uvx"  # uvx puts travel-rag on PATH for the run only
+    assert run_mode(None, str(tmp_path / ".venv"), {"UV": "uv"}, found) == "unknown"  # uv run, e.g. the bundle
+    assert run_mode(None, str(tmp_path / ".venv"), {}, found) == "path"  # pip install, uv tool install
+    assert run_mode(None, str(tmp_path / ".venv"), {}, lambda _n: None) == "unknown"
+    assert uvx_footer("unknown") and not any(uvx_footer(m) for m in ("checkout", "uvx", "path"))

@@ -316,10 +316,57 @@ def test_now_is_timezone_aware():
     assert sp.pages_to_save([], now=datetime.now(timezone.utc) - timedelta(days=1)) == []
 
 
-def test_hints_point_to_save_pages():
+def test_per_source_hints_name_each_command_once():
     from travel_mcp.rag.coverage import how_to_add
     from travel_mcp.rag.sources import staleness_warning
 
     missing = Source(id="m", airline="6E", title="t", url="https://a.test/p", file="manual/never-saved.html")
-    assert "travel-rag save-pages" in how_to_add(missing)
-    assert "travel-rag save-pages" in staleness_warning(missing, "2020-01-01T00:00:00+00:00")
+    for hint in (how_to_add(missing), staleness_warning(missing, "2020-01-01T00:00:00+00:00")):
+        assert "save-pages" not in hint  # said once at the end, not on every source
+        assert hint.count("travel-rag") == 1 and "(" not in hint.replace("days ago", "")
+
+
+def test_coverage_mentions_save_pages_once():
+    from travel_mcp.rag.coverage import coverage
+
+    srcs = [HTML_SRC, PDF_SRC, COMPLETE_SRC]
+    msg = coverage(["6E", "IX"], set(), srcs).message
+    assert msg.count("save-pages") == 1 and msg.count("https://example.test/") == 3
+
+
+def _sources_output(monkeypatch, capsys, mode, indexed=()):
+    from travel_mcp import config
+    from travel_mcp.rag import cli
+
+    auto = Source(id="qp-bags", airline="QP", title="Akasa baggage", url="https://example.test/qp")
+    monkeypatch.setattr(config, "RUN_MODE", mode)
+    monkeypatch.setattr(cli, "load_sources", lambda: [HTML_SRC, PDF_SRC, auto])
+    monkeypatch.setattr(cli, "load_snapshot", lambda s: None)
+    monkeypatch.setattr(cli, "_index", lambda _s: type("I", (), {"indexed_source_ids": lambda self: set(indexed)})())
+    assert cli.main(["sources"]) == 0
+    return capsys.readouterr().out
+
+
+def test_sources_layout(monkeypatch, capsys):
+    out = _sources_output(monkeypatch, capsys, "path")
+    lines = out.splitlines()
+    assert "NOT INDEXED" not in out and "not fetched" not in out
+    assert sum("not indexed" in line for line in lines[:7]) == 3
+    i = next(n for n, line in enumerate(lines) if line.startswith("ig-fees"))
+    assert lines[i + 1] == "    page:    https://example.test/fees"
+    assert lines[i + 2].startswith("    save as: ") and lines[i + 2].endswith("ig-fees.html")
+    assert not lines[i + 3].startswith("    ") or lines[i + 3].startswith("    page:")  # next source's lines
+    assert out.count("save-pages") == 1 and "2 page(s) to save from a browser" in out
+    assert "Indexed: nothing yet" in out and "Not indexed: " in out
+    assert "Run `travel-rag ingest` to fetch and index the other 1 page(s), and any you saved yourself." in out
+    assert out.count("travel-rag ingest") == 1
+    assert "uvx" not in out
+
+
+def test_sources_commands_follow_the_run_mode(monkeypatch, capsys):
+    out = _sources_output(monkeypatch, capsys, "uvx")
+    assert "`uvx --from india-flights-mcp travel-rag save-pages`" in out
+    assert out.count("uvx --from") == out.count("travel-rag") == 2  # save-pages and ingest, once each
+
+    out = _sources_output(monkeypatch, capsys, "unknown")
+    assert out.count("uvx --from") == 1 and out.strip().splitlines()[-1].startswith("If `travel-rag` isn't found")

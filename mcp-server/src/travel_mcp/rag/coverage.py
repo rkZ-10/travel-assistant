@@ -43,12 +43,14 @@ def name(code: str) -> str:
     return f"{AIRLINE_NAMES[code]} ({code})"
 
 
+SAVE_PAGES_HINT = (
+    f"{rag_command('save-pages')} opens each browser-only page and files the copy the user saves."
+)
+
+
 def how_to_add(source: Source) -> str:
     if source.file and source.url and not source.file_path().exists():
-        return (
-            f"save {source.url} from a browser as {pages_path(source.file)}, then run {ingest_command()} "
-            f"({rag_command('save-pages')} walks you through it)"
-        )
+        return f"save {source.url} from a browser as {pages_path(source.file)}, then run {ingest_command()}"
     if source.file and not source.file_path().exists():
         return f"add {pages_path(source.file)}, then run {ingest_command()}"
     return f"run {ingest_command()}"
@@ -73,6 +75,8 @@ def coverage(
             "returned don't cover their rules, so say they weren't checked; don't use another "
             "airline's rules or guess. " + " ".join(parts)
         )
+        if any(s.file and s.url for s in sources if s.airline in missing):
+            message += f" {SAVE_PAGES_HINT}"
     return PolicyCoverage(
         requested=requested,
         requested_from_query=inferred and bool(requested),

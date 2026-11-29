@@ -5,11 +5,11 @@ import argparse
 import sys
 from pathlib import Path
 
-from ..config import RAG_DIR, Settings, ensure_manual_dir, ingest_command, rag_command
+from ..config import RAG_DIR, Settings, ensure_manual_dir, ingest_command, pages_path, rag_command, uvx_footer
 from .coverage import how_to_add, name
 from .index import FastEmbedder, PolicyIndex
 from .ingest import fetch_all, load_snapshot
-from .sources import age_days, load_sources, staleness_warning
+from .sources import MAX_AGE_DAYS, age_days, load_sources, staleness_warning
 
 
 def _index(settings: Settings) -> PolicyIndex:
@@ -67,6 +67,7 @@ def cmd_save_pages(args: argparse.Namespace) -> int:
         return 0 if results else 1
     if args.no_ingest:
         print(f"Skipping ingest (--no-ingest). Run {ingest_command()} to index them.")
+        _footer()
         return 0
     print()
     return _ingest(Settings.load(), saved)
@@ -75,7 +76,7 @@ def cmd_save_pages(args: argparse.Namespace) -> int:
 def cmd_query(args: argparse.Namespace) -> int:
     idx = _index(Settings.load())
     if idx.count() == 0:
-        print("Index is empty; run `travel-rag ingest` first.")
+        print(f"Index is empty; run {ingest_command()} first.")
         return 1
     for i, h in enumerate(idx.search(args.query, args.airline, top_k=args.k), 1):
         print(f"\n[{i}] {h.title} — {h.heading or '(top)'}  (score {h.score})")
@@ -89,39 +90,58 @@ def cmd_query(args: argparse.Namespace) -> int:
 def cmd_sources(_: argparse.Namespace) -> int:
     in_index = _index(Settings.load()).indexed_source_ids()
     sources = load_sources()
-    stale = 0
+    to_save, to_ingest, to_refresh = [], [], []
     for s in sources:
         snap = load_snapshot(s)
-        if snap:
-            when = f"{snap.fetched_at[:10]} ({age_days(snap.fetched_at)}d)"
-            warn = staleness_warning(s, snap.fetched_at)
-        else:
-            when, warn = "not fetched", None
-        flag = "STALE" if warn else ("" if s.id in in_index else "NOT INDEXED")
-        stale += bool(warn)
-        print(f"{s.id:<28} {s.airline:<5} {when:<16} {flag:<11} {s.title}")
-        if warn:
-            print(f"{'':<28} -> {warn}")
-        elif s.id not in in_index:
-            print(f"{'':<28} -> {how_to_add(s)}")
+        stale = bool(snap and staleness_warning(s, snap.fetched_at))
+        indexed = s.id in in_index
+        status = f"{snap.fetched_at[:10]} ({age_days(snap.fetched_at)}d)" if snap else ""
+        flag = "STALE" if stale else ("" if indexed else "not indexed")
+        print(f"{s.id:<28} {s.airline:<5} {(status + ' ' + flag).strip():<24} {s.title}")
+        if s.file and (stale or not s.file_path().exists()):
+            to_save.append(s)
+            if s.url:
+                print(f"    page:    {s.url}")
+            print(f"    save as: {pages_path(s.file)}")
+        elif stale:
+            to_refresh.append(s)
+        elif not indexed:
+            to_ingest.append(s)
+
     covered = {s.airline for s in sources if s.id in in_index}
     missing = sorted({s.airline for s in sources} - covered)
     print(f"\nIndexed: {', '.join(name(a) for a in sorted(covered)) or 'nothing yet'}")
     if missing:
         print(f"Not indexed: {', '.join(name(a) for a in missing)}")
     print(f"Policy pages folder: {RAG_DIR}")
-    if stale:
-        print(f"{stale} source(s) older than the freshness limit.")
-    manual_due = [s for s in sources if s.file and s.url and (s.id not in in_index or staleness_warning_for(s))]
-    if manual_due:
-        print(f"{len(manual_due)} hand-saved page(s) missing or stale: {rag_command('save-pages')} opens each "
-              "one in your browser and files the saved copy for you.")
+    # One line per command, each named once.
+    hints = []
+    if to_save:
+        hints.append(
+            f"{len(to_save)} page(s) to save from a browser (missing or older than {MAX_AGE_DAYS} days): "
+            f"{rag_command('save-pages')} opens each one, files the copy you save and indexes it. "
+            "Or save them yourself at the paths above."
+        )
+    if to_ingest:
+        hints.append(
+            f"Run {ingest_command()} to fetch and index the other {len(to_ingest)} page(s)"
+            + (", and any you saved yourself." if to_save else ".")
+        )
+    elif to_save:
+        hints.append(f"If you save pages yourself, run {ingest_command()} afterwards to index them.")
+    if to_refresh:
+        hints.append(
+            f"{len(to_refresh)} fetched page(s) older than {MAX_AGE_DAYS} days: run {rag_command('ingest --refresh')}."
+        )
+    if hints:
+        print("\n" + "\n".join(hints))
+    _footer()
     return 0
 
 
-def staleness_warning_for(s) -> str | None:
-    snap = load_snapshot(s)
-    return staleness_warning(s, snap.fetched_at) if snap else None
+def _footer() -> None:
+    if line := uvx_footer():
+        print(f"\n{line}")
 
 
 def main(argv: list[str] | None = None) -> int:

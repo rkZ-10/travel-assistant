@@ -80,7 +80,14 @@ saved from a browser. Every `search_policies` result carries `coverage`:
 
 Search is limited to the requested airlines that are covered (plus DGCA unless `include_regulations` is
 false). If none are covered, only DGCA passages come back (or none), never another airline's.
-`list_policy_sources` and `travel-rag sources` show `indexed` / `NOT INDEXED` per source with the same hint.
+`list_policy_sources` shows `indexed` and a `how_to_add` per source. `travel-rag sources` prints one status per
+source (date and age, `STALE`, or `not indexed`), then the page URL and save path on indented lines for each page to
+save by hand, and names `save-pages` and `ingest` once each in a summary at the end.
+
+Commands in these messages match how the copy runs (`config.run_mode()`): `travel-rag ...` in a checkout or when
+`travel-rag` is on PATH (pip, `uv tool install`); `uvx --from india-flights-mcp travel-rag ...` under `uvx`, detected
+by its throwaway env in uv's cache (`archive-v0`). When it can't tell (e.g. started by `uv run`, as the .mcpb bundle
+is), it uses plain `travel-rag` and the CLI prints one footer line with the uvx form.
 
 ## Freshness
 
