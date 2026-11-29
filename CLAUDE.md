@@ -81,6 +81,11 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
   **disallowed** when robots.txt is unreachable, times out or answers 5xx; a 4xx means the site has no robots.txt
   (RFC 9309: no rules). A disallowed URL isn't requested, not even once to "see what happens". `rag/ingest.py`
   `robots_refusal()` implements this for ingest.
+  **Narrow exemption:** package tools (pip, uv, twine, npm, mcp-publisher) may use a package registry's documented
+  install and upload APIs even where robots.txt disallows them: PyPI's and TestPyPI's `/simple/` (install) and
+  `/legacy/` (upload), and the MCP Registry API. robots.txt governs crawlers, and these are the registries' own client
+  endpoints. Everything else still follows the rule, including browsing or scraping registry web pages (project
+  pages, search, the JSON API where disallowed).
 - All HTTP goes through `providers/base.py` `CachedHTTP`. Validate inputs before spending quota.
 - Tool outputs are compact Pydantic models; anticipated failures raise `ToolError`.
 - Tests never hit live APIs: httpx.MockTransport, recorded fixtures (scrub keys and IP/geo data),
