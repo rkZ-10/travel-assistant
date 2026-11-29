@@ -94,7 +94,7 @@
     },
     {
       "name": "update_travel_preferences",
-      "description": "Change your saved defaults (asks for approval)"
+      "description": "Change your saved defaults, with your agreement"
     }
   ],
   "compatibility": {

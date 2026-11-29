@@ -187,6 +187,15 @@ exists.
 
 **1. Build** (already done in `mcp-server/dist/`; repeat after any change):
 
+Built 2026-11-29 (SHA-256). Rebuilding the wheel or sdist changes these, so update this list if you do:
+
+| File | SHA-256 |
+|---|---|
+| `india_flights_mcp-0.1.0-py3-none-any.whl` | `2d665033e18bc7e82cd698ac532cbd3cb4d3cdf7b4fa5fa73888951e7cf6bdba` |
+| `india_flights_mcp-0.1.0.tar.gz` | `b39a3d7be2e76eebc229504e2faa78d49e9c26101a321a4e89ab6d9220b9cf70` |
+| `india-flights-mcp-0.1.0.mcpb` | `f7ada107a65826d78c8343c9334a1abbbe785cb39bf417aa1c54085039344ff4` |
+
+
 ```powershell
 cd mcp-server
 Remove-Item -Recurse -Force dist -ErrorAction SilentlyContinue
@@ -208,7 +217,7 @@ come from PyPI, so a look-alike package on TestPyPI can't be pulled in:
 ```powershell
 $t = New-Item -ItemType Directory -Force "$env:TEMP\ifm-testpypi"; Set-Location $t
 python -m pip download --no-deps --index-url https://test.pypi.org/simple/ india-flights-mcp==0.1.0 -d .
-Get-FileHash .\india_flights_mcp-0.1.0-py3-none-any.whl     # same SHA-256 as mcp-server\dist\ ?
+Get-FileHash .\india_flights_mcp-0.1.0-py3-none-any.whl     # must be 2D665033E18BC7E82CD698AC532CBD3CB4D3CDF7B4FA5FA73888951E7CF6BDBA
 python -m uv tool run --isolated --from .\india_flights_mcp-0.1.0-py3-none-any.whl india-flights-mcp --version
 python -m uv tool run --isolated --from .\india_flights_mcp-0.1.0-py3-none-any.whl travel-rag sources
 ```
