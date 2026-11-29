@@ -9,7 +9,7 @@ can't drift from what the code enforces.
 """
 from __future__ import annotations
 
-from .config import Settings, rag_command
+from .config import RunMode, Settings, rag_command, uvx_footer
 
 # Clients may cut long instructions (Claude Code keeps about the first 2,048 characters), so this stays
 # under 2,000 (a test enforces it) with sections in order of importance: whatever gets cut matters least.
@@ -95,11 +95,14 @@ cancellation fee") so the right fee row comes back, and don't quote a premium fa
 a basic search price.\
 """
 
-LIST_POLICY_SOURCES_DESCRIPTION = (
-    "Which policy sources are configured, whether each is indexed (and how to add it if not), and "
-    "when each was last fetched. The user saves browser-only pages themselves; "
-    f"{rag_command('save-pages')} walks them through all of them at once."
-)
+def list_policy_sources_description(mode: RunMode | None = None) -> str:
+    text = (
+        "Which policy sources are configured, whether each is indexed (and how to add it if not), and "
+        "when each was last fetched. The user saves browser-only pages themselves; "
+        f"{rag_command('save-pages', mode)} walks them through all of them at once."
+    )
+    footer = uvx_footer(mode)
+    return f"{text} {footer}" if footer else text
 
 PLAN_TRIP_DESCRIPTION = "Plan a domestic flight: preferences, one search, a shortlist, fare rules with citations."
 

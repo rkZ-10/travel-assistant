@@ -172,17 +172,17 @@ def test_fetch_all_rereads_newer_saved_copy(tmp_path):
     page.write_bytes(HTML.encode())
     src = Source(id="saved", airline="6E", title="x", url="https://example.com/fees", file=str(page))
     snaps = tmp_path / "snaps"
-    assert fetch_all([src], snaps)[0].status == "fetched"
+    assert fetch_all([src], snaps)[0].status == "read"  # a hand-saved copy is read, never fetched
     assert fetch_all([src], snaps)[0].status == "cached"
     later = page.stat().st_mtime + 60
     os.utime(page, (later, later))
-    assert fetch_all([src], snaps)[0].status == "fetched"
+    assert fetch_all([src], snaps)[0].status == "read"
 
 
 def test_missing_saved_copy_says_where_to_save_it(tmp_path):
     src = Source(id="saved", airline="6E", title="x", url="https://example.com/fees", file="manual/nope.html")
     report = fetch_all([src], tmp_path)[0]
-    assert report.status == "failed" and "https://example.com/fees" in report.detail
+    assert report.status == "not saved" and "save https://example.com/fees from a browser" in report.detail
 
 
 # ------------------------------------------------------------------ index ----
@@ -330,7 +330,7 @@ def test_manual_save_block_page_says_how_to_fix(tmp_path):
     )
     saved = tmp_path / "manual" / "x.html"
     src = Source(id="x", airline="6E", title="x", url="https://airline.test/x", file=str(saved))
-    with pytest.raises(ValueError, match=r"Re-save https://airline.test/x as rag/"):
+    with pytest.raises(ValueError, match=r"Re-save https://airline\.test/x as .*x\.html"):
         fetch_source(src, tmp_path / "snaps")
 
 
@@ -344,7 +344,8 @@ def test_staleness_warning_after_60_days():
     old = (now - timedelta(days=74)).isoformat()
     assert staleness_warning(manual, fresh, now) is None
     assert "74 days" in staleness_warning(manual, old, now)
-    assert "re-save https://a.test/p as rag/manual/m.html" in staleness_warning(manual, old, now)
+    warning = staleness_warning(manual, old, now)
+    assert "re-save https://a.test/p as " in warning and "m.html, then run `travel-rag ingest`" in warning
     assert "--refresh" in staleness_warning(fetched, old, now)
 
 
@@ -407,3 +408,30 @@ def test_sources_yaml_is_package_data():
     assert {s.airline for s in loaded} >= {"6E", "AI", "IX", "QP", "SG", "9I", "DGCA"}
     manual = next(s for s in loaded if s.file)
     assert manual.file_path().is_relative_to(sources.RAG_DIR.resolve())
+
+
+def test_checkout_note_only_in_a_checkout(tmp_path):
+    from travel_mcp.rag.sources import load_sources
+
+    installed = {s.id: s for s in load_sources(checkout=None)}["dgca-car-m2-2019"]
+    checkout = {s.id: s for s in load_sources(checkout=tmp_path)}["dgca-car-m2-2019"]
+    assert "Superseded" in installed.note and "uncomment" not in installed.note
+    assert "Superseded" in checkout.note and "uncomment the entry below" in checkout.note
+    assert installed.checkout_note is None and checkout.checkout_note is None
+
+
+def test_ingest_output_says_read_from_file_not_fetched(monkeypatch, capsys, tmp_path):
+    from travel_mcp.rag import cli
+    from travel_mcp.rag.ingest import FetchReport
+
+    reports = [FetchReport("akasa", "fetched", "900 chars"), FetchReport("ig-fees", "read", "rag/manual/x.html, 500 chars"),
+               FetchReport("ig-bags", "not saved", "save https://a.test from a browser as x"),
+               FetchReport("ai-faq", "not saved", "save https://b.test from a browser as y")]
+    monkeypatch.setattr(cli, "fetch_all", lambda *a, **k: reports)
+    monkeypatch.setattr(cli, "_index", lambda _s: type("I", (), {"rebuild": lambda self, _src: {"akasa": 3}})())
+    assert cli._ingest(None, []) == 0
+    out = capsys.readouterr().out
+    lines = {line.split()[1]: line for line in out.splitlines() if line.startswith("  ")}
+    assert "read from file" in lines["ig-fees"] and "fetched" not in lines["ig-fees"]
+    assert " fetched " in lines["akasa"] and "failed" not in out
+    assert out.count("save-pages") == 1 and "2 hand-saved page(s) not saved yet" in out

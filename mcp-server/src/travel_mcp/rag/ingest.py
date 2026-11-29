@@ -62,7 +62,9 @@ class Snapshot:
 @dataclass
 class FetchReport:
     source_id: str
-    status: str  # fetched | cached | re-extracted | failed
+    # fetched (over HTTP) | read (a hand-saved file; never fetched) | cached | re-extracted
+    # | not saved (a hand-saved page that isn't there yet) | failed
+    status: str
     detail: str = ""
 
 
@@ -232,10 +234,17 @@ def fetch_all(
             status = "re-extracted" if reextracted else "cached"
             reports.append(FetchReport(s.id, status, existing.fetched_at[:10]))
             continue
+        note = " (keeping older snapshot)" if existing else ""
+        if s.file and not s.file_path().exists():
+            where = f"save {s.url} from a browser as" if s.url else "add"
+            reports.append(FetchReport(s.id, "not saved", f"{where} {pages_path(s.file)}{note}"))
+            continue
         try:
             snap = fetch_source(s, snap_dir, client)
-            reports.append(FetchReport(s.id, "fetched", f"{len(snap.markdown)} chars"))
+            if s.file:
+                reports.append(FetchReport(s.id, "read", f"{pages_path(s.file)}, {len(snap.markdown)} chars"))
+            else:
+                reports.append(FetchReport(s.id, "fetched", f"{len(snap.markdown)} chars"))
         except Exception as exc:  # noqa: BLE001 - report and keep going
-            note = " (keeping older snapshot)" if existing else ""
             reports.append(FetchReport(s.id, "failed", f"{exc.__class__.__name__}: {exc}{note}"))
     return reports

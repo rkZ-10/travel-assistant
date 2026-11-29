@@ -1,17 +1,29 @@
 from __future__ import annotations
 
+import atexit
 import json
+import os
+import shutil
+import tempfile
 from pathlib import Path
 
-import httpx
-import pytest
+# Before travel_mcp is imported (it resolves its folders at import): tests never touch the real data
+# or policy pages folders, neither the per-user one (%LOCALAPPDATA%\india-flights-mcp and the like)
+# nor the repo's .data and rag. Tests that need specific folders pass tmp_path explicitly.
+TEST_ROOT = Path(tempfile.mkdtemp(prefix="travel-mcp-tests-"))
+os.environ["TRAVEL_MCP_DATA_DIR"] = str(TEST_ROOT / "data")
+os.environ["TRAVEL_MCP_RAG_DIR"] = str(TEST_ROOT / "rag")
+atexit.register(shutil.rmtree, TEST_ROOT, ignore_errors=True)
 
-from travel_mcp.cache import Store
-from travel_mcp.config import Settings
-from travel_mcp.providers.airlabs import AirLabsStatusProvider
-from travel_mcp.providers.base import CachedHTTP
-from travel_mcp.providers.serpapi import GoogleFlightsProvider
-from travel_mcp.server import Services
+import httpx  # noqa: E402
+import pytest  # noqa: E402
+
+from travel_mcp.cache import Store  # noqa: E402
+from travel_mcp.config import Settings  # noqa: E402
+from travel_mcp.providers.airlabs import AirLabsStatusProvider  # noqa: E402
+from travel_mcp.providers.base import CachedHTTP  # noqa: E402
+from travel_mcp.providers.serpapi import GoogleFlightsProvider  # noqa: E402
+from travel_mcp.server import Services  # noqa: E402
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

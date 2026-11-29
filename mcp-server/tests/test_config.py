@@ -114,3 +114,36 @@ def test_run_mode(tmp_path):
     assert run_mode(None, str(tmp_path / ".venv"), {}, found) == "path"  # pip install, uv tool install
     assert run_mode(None, str(tmp_path / ".venv"), {}, lambda _n: None) == "unknown"
     assert uvx_footer("unknown") and not any(uvx_footer(m) for m in ("checkout", "uvx", "path"))
+
+
+def test_bundle_mode_uses_the_uvx_form(tmp_path):
+    from travel_mcp.config import rag_command, run_mode, uvx_footer
+
+    bundle = tmp_path / "Claude Extensions" / "local.mcpb.someone.india-flights-mcp"
+    (bundle / ".venv").mkdir(parents=True)
+    (bundle / "manifest.json").write_text("{}")
+    # Claude Desktop runs the bundle with `uv run --directory <bundle>`: UV is set and travel-rag is
+    # on the child's PATH, yet nothing is on the user's.
+    assert run_mode(None, str(bundle / ".venv"), {"UV": "uv"}, lambda _n: "x") == "bundle"
+    assert rag_command("ingest", "bundle") == "`uvx --from india-flights-mcp travel-rag ingest`"
+    assert uvx_footer("bundle") is None
+
+
+def test_mcp_hints_follow_the_run_mode():
+    from travel_mcp.guidance import list_policy_sources_description as describe
+
+    assert "`uvx --from india-flights-mcp travel-rag save-pages`" in describe("bundle")
+    assert "`uvx --from india-flights-mcp travel-rag save-pages`" in describe("uvx")
+    assert "uvx" not in describe("path") and "`travel-rag save-pages`" in describe("path")
+    unknown = describe("unknown")  # plain form, plus the uvx form said once
+    assert unknown.count("uvx --from") == 1 and unknown.count("travel-rag save-pages") == 1
+
+
+def test_tests_never_touch_real_folders():
+    import tempfile
+
+    from travel_mcp import config
+
+    tmp = Path(tempfile.gettempdir()).resolve()
+    for p in (config.RAG_DIR, config.resolve_data_dir()):
+        assert tmp in Path(p).resolve().parents and "travel-mcp-tests-" in str(p)

@@ -84,10 +84,22 @@ false). If none are covered, only DGCA passages come back (or none), never anoth
 source (date and age, `STALE`, or `not indexed`), then the page URL and save path on indented lines for each page to
 save by hand, and names `save-pages` and `ingest` once each in a summary at the end.
 
-Commands in these messages match how the copy runs (`config.run_mode()`): `travel-rag ...` in a checkout or when
-`travel-rag` is on PATH (pip, `uv tool install`); `uvx --from india-flights-mcp travel-rag ...` under `uvx`, detected
-by its throwaway env in uv's cache (`archive-v0`). When it can't tell (e.g. started by `uv run`, as the .mcpb bundle
-is), it uses plain `travel-rag` and the CLI prints one footer line with the uvx form.
+Commands in these messages (CLI output and the MCP tools' `how_to_add`, coverage and stale warnings alike) match
+how the copy runs (`config.run_mode()`):
+
+| Mode | Detected by | Command shown |
+|---|---|---|
+| checkout | this repo's source tree | `travel-rag ...` |
+| uvx | its throwaway env in uv's cache (`<cache>/archive-v0/<id>`) | `uvx --from india-flights-mcp travel-rag ...` |
+| bundle | the Claude Desktop .mcpb: its `.venv` sits next to `manifest.json` | the uvx form (same data folder; nothing is on PATH) |
+| path | `travel-rag` on PATH and not started by `uv run` (pip, `uv tool install`) | `travel-rag ...` |
+| unknown | anything else | `travel-rag ...`, plus the uvx form once: a footer line in the CLI, a sentence in `list_policy_sources`'s description |
+
+Ingest output labels hand-saved pages `read from file`, never `fetched`. A hand-saved page that isn't there yet is
+`not saved` (not a failure), and the run ends with one line pointing to `save-pages`.
+
+A source's `checkout_note` (e.g. the DGCA 2019 CAR's "save the 2026 PDF ... and uncomment the entry below") is added
+to its `note` only in a checkout: installed copies can't edit `sources.yaml`, so they get just the warning.
 
 ## Freshness
 

@@ -7,7 +7,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, model_validator
 
-from ..config import RAG_DIR, ingest_command, pages_path, rag_command
+from ..config import CHECKOUT_ROOT, RAG_DIR, ingest_command, pages_path, rag_command
 
 SOURCES_FILE = Path(__file__).with_name("sources.yaml")  # package data, ships in the wheel
 SNAPSHOT_DIR = RAG_DIR / "snapshots"
@@ -52,6 +52,9 @@ class Source(BaseModel):
     file: str | None = None
     topics: list[str] = []
     note: str | None = None
+    # Maintainer steps that only make sense when editing this file in a checkout (e.g. "uncomment
+    # the entry below"); load_sources appends it to `note` there and drops it when installed.
+    checkout_note: str | None = None
     # How a person saves a `file:` page from the browser (travel-rag save-pages). Default from the extension:
     # .pdf -> the PDF itself, anything else -> "Webpage, HTML only". `complete` = "Webpage, Complete".
     save_as: Literal["html", "complete", "pdf"] | None = None
@@ -83,9 +86,13 @@ class Source(BaseModel):
         return self.url or f"rag/{self.file}"
 
 
-def load_sources(path: Path = SOURCES_FILE) -> list[Source]:
+def load_sources(path: Path = SOURCES_FILE, checkout: Path | None = CHECKOUT_ROOT) -> list[Source]:
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     sources = [Source.model_validate(s) for s in raw.get("sources", [])]
+    for s in sources:
+        if checkout and s.checkout_note:
+            s.note = f"{s.note} {s.checkout_note}" if s.note else s.checkout_note
+        s.checkout_note = None
     ids = [s.id for s in sources]
     dupes = {i for i in ids if ids.count(i) > 1}
     if dupes:

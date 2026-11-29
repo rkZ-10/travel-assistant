@@ -19,12 +19,16 @@ def _index(settings: Settings) -> PolicyIndex:
 
 
 def _ingest(settings: Settings, sources: list, refresh: bool = False) -> int:
-    print(f"Fetching {len(sources)} source(s)...")
-    failed = 0
+    print(f"Updating {len(sources)} source(s): fetching web pages, reading hand-saved files...")
+    failed = unsaved = 0
     for r in fetch_all(sources, refresh=refresh):
-        mark = {"fetched": "+", "cached": "=", "re-extracted": "~", "failed": "!"}[r.status]
+        mark = {"fetched": "+", "read": "+", "cached": "=", "re-extracted": "~", "not saved": "-", "failed": "!"}
+        label = "read from file" if r.status == "read" else r.status
         failed += r.status == "failed"
-        print(f"  {mark} {r.source_id:<22} {r.status:<8} {r.detail}")
+        unsaved += r.status == "not saved"
+        print(f"  {mark[r.status]} {r.source_id:<28} {label:<14} {r.detail}")
+    if unsaved:
+        print(f"{unsaved} hand-saved page(s) not saved yet: {rag_command('save-pages')} walks you through them.")
     print("Building index (first run downloads the embedding model, ~70 MB)...")
     counts = _index(settings).rebuild(load_sources())
     total = sum(counts.values())

@@ -89,7 +89,8 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
 - All HTTP goes through `providers/base.py` `CachedHTTP`. Validate inputs before spending quota.
 - Tool outputs are compact Pydantic models; anticipated failures raise `ToolError`.
 - Tests never hit live APIs: httpx.MockTransport, recorded fixtures (scrub keys and IP/geo data),
-  a fake embedder for RAG.
+  a fake embedder for RAG. mcp-server's conftest.py points TRAVEL_MCP_DATA_DIR / _RAG_DIR at a temp folder
+  before importing travel_mcp, so tests never write to the real data or policy pages folders.
 - Agent guardrails live in code (guard.py PreToolUse hook), not only the prompt. Any write
   (preferences now, booking later) needs explicit user approval.
 - The agent reaches the server only over MCP; never import travel_mcp from travel_agent.
@@ -99,7 +100,7 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
 
 ## Commands
 ```powershell
-cd mcp-server; python -m uv run pytest                       # 144 tests
+cd mcp-server; python -m uv run pytest                       # 149 tests
 python -m uv run travel-rag ingest | sources | query "..." | save-pages [--all|--only ID] [--no-ingest]
 cd ..\agent;   python -m uv run pytest                       # 110 tests (+3 skipped: live, 2 need the kafka extra)
 python -m uv run travel-agent ask "..." -v | chat | web [--open]

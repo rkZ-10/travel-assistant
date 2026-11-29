@@ -72,7 +72,7 @@ def pages_path(rel: str, rag_dir: Path | None = None, checkout: Path | None = CH
     return str(base / rel)
 
 
-RunMode = Literal["checkout", "uvx", "path", "unknown"]
+RunMode = Literal["checkout", "uvx", "bundle", "path", "unknown"]
 
 
 def run_mode(
@@ -86,14 +86,18 @@ def run_mode(
     - checkout: this repo (`travel-rag` from its venv);
     - uvx: `uvx` / `uv tool run` builds a throwaway env in uv's cache (`<cache>/archive-v0/<id>`);
       `travel-rag` is on PATH only inside that run, so the user needs `uvx --from ... travel-rag`;
+    - bundle: the Claude Desktop .mcpb, run with `uv run --directory <bundle>`, so its venv sits next
+      to manifest.json. Nothing it installs is on the user's PATH; the uvx form works (same data folder);
     - path: `travel-rag` is on the user's PATH (pip install, `uv tool install`);
-    - unknown: anything else, e.g. started by `uv run` (the .mcpb bundle), which puts its venv on PATH
-      for the child only (uv sets `UV` for the child).
+    - unknown: anything else, e.g. another `uv run` launch, which puts its venv on PATH for the child
+      only (uv sets `UV` for the child).
     """
     if checkout:
         return "checkout"
     if Path(prefix).parent.name == "archive-v0":
         return "uvx"
+    if (Path(prefix).parent / "manifest.json").is_file():
+        return "bundle"
     if env.get("UV") or not which("travel-rag"):
         return "unknown"
     return "path"
@@ -105,7 +109,7 @@ UVX_FROM = f"uvx --from {DIST_NAME}"
 
 def rag_command(sub: str, mode: RunMode | None = None) -> str:
     """`travel-rag <sub>` as this copy's user should type it, once, for messages."""
-    prefix = f"{UVX_FROM} " if (mode or RUN_MODE) == "uvx" else ""
+    prefix = f"{UVX_FROM} " if (mode or RUN_MODE) in ("uvx", "bundle") else ""
     return f"`{prefix}travel-rag {sub}`"
 
 
@@ -114,7 +118,8 @@ def ingest_command(mode: RunMode | None = None) -> str:
 
 
 def uvx_footer(mode: RunMode | None = None) -> str | None:
-    """One line for the end of CLI output when the plain command may not be on the user's PATH."""
+    """When the plain command may not be on the user's PATH: one line at the end of CLI output, and
+    once in the list_policy_sources description for MCP clients (the tool hints name the plain form)."""
     if (mode or RUN_MODE) != "unknown":
         return None
     return f"If `travel-rag` isn't found (installed with uvx), run it as `{UVX_FROM} travel-rag <command>`."

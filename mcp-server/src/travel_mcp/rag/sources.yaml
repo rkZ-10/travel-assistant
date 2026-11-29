@@ -118,8 +118,11 @@ sources:
     topics: [refund, cancellation]
     note: >-
       Superseded — DGCA revised this CAR on 24 Feb 2026 (effective 26 Mar 2026). Verify against
-      the current version before relying on it. If you download the 2026 PDF from dgca.gov.in,
-      save it as rag/manual/dgca-car-m2-2026.pdf and uncomment the entry below.
+      the current version before relying on it.
+    # Added to the note in a checkout only: installed copies can't edit this file.
+    checkout_note: >-
+      If you download the 2026 PDF from dgca.gov.in, save it as rag/manual/dgca-car-m2-2026.pdf
+      and uncomment the entry below.
 
   # - id: dgca-car-m2-2026
   #   airline: DGCA

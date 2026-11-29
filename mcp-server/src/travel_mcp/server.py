@@ -31,11 +31,11 @@ from . import __version__
 from .cache import QuotaExceeded, Store
 from .config import Settings, ensure_manual_dir, ingest_command
 from .guidance import (
-    LIST_POLICY_SOURCES_DESCRIPTION,
     PLAN_TRIP_DESCRIPTION,
     SEARCH_POLICIES_DESCRIPTION,
     booking_options_description,
     instructions,
+    list_policy_sources_description,
     plan_trip_text,
     search_flights_description,
 )
@@ -330,7 +330,7 @@ def build_server(services: Services | None = None) -> MCPServer:
         )
 
     @mcp.tool(
-        description=LIST_POLICY_SOURCES_DESCRIPTION,
+        description=list_policy_sources_description(),
         annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
     )
     def list_policy_sources() -> list[PolicySource]:
