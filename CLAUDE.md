@@ -7,7 +7,7 @@ server design, RAG, agent construction and evals. Full docs are in `docs/` (star
 **Keep this file and `docs/` up to date when you change behaviour.**
 
 ## Status (2026-10-16)
-- [x] MCP server: search (SerpApi Google Flights), status (AirLabs), booking options, 9 tools
+- [x] MCP server: search (SerpApi Google Flights), status (AirLabs, optional: tools registered only with a key), booking options, 9 tools (7 without AirLabs)
 - [x] RAG: airline + DGCA policies, hybrid retrieval, freshness and block-page checks
 - [x] Preferences: get/update tools, approval-gated writes
 - [x] Agent: Claude Agent SDK planner with code-enforced guardrails and traces
@@ -92,7 +92,7 @@ docker-compose.kafka.yml   optional local broker (apache/kafka:4.3.1, KRaft, 127
 
 ## Commands
 ```powershell
-cd mcp-server; python -m uv run pytest                       # 132 tests
+cd mcp-server; python -m uv run pytest                       # 135 tests
 python -m uv run travel-rag ingest | sources | query "..." | save-pages [--all|--only ID] [--no-ingest]
 cd ..\agent;   python -m uv run pytest                       # 110 tests (+3 skipped: live, 2 need the kafka extra)
 python -m uv run travel-agent ask "..." -v | chat | web [--open]

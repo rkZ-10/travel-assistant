@@ -2,8 +2,8 @@
 
 Tools
   search_flights        future-dated fare search (Google Flights via SerpApi)
-  get_flight_status     live status of one flight, today (AirLabs)
-  get_route_departures  what's leaving on a route in the next ~12 h (AirLabs)
+  get_flight_status     live status of one flight, today (AirLabs; only with AIRLABS_API_KEY)
+  get_route_departures  what's leaving on a route in the next ~12 h (AirLabs; only with AIRLABS_API_KEY)
   get_api_usage         monthly quota used per provider
   search_policies       baggage / fare-rule / refund / DGCA passages, with citations (RAG)
   list_policy_sources   what's indexed and when it was fetched
@@ -31,10 +31,10 @@ from . import __version__
 from .cache import QuotaExceeded, Store
 from .config import Settings, ensure_manual_dir, ingest_command
 from .guidance import (
-    INSTRUCTIONS,
     PLAN_TRIP_DESCRIPTION,
     SEARCH_POLICIES_DESCRIPTION,
     booking_options_description,
+    instructions,
     plan_trip_text,
     search_flights_description,
 )
@@ -127,10 +127,11 @@ EXPECTED = (ProviderError, QuotaExceeded, ValueError)
 # ----------------------------------------------------------------- server ----
 def build_server(services: Services | None = None) -> MCPServer:
     svc = services or build_services()
+    status_tools = bool(svc.settings.airlabs_key)
     mcp = MCPServer(
         name="travel-assistant",
         version=__version__,
-        instructions=INSTRUCTIONS,
+        instructions=instructions(status_tools),
     )
 
     @mcp.tool(annotations=READ_ONLY, description=search_flights_description(svc.settings))
@@ -192,36 +193,40 @@ def build_server(services: Services | None = None) -> MCPServer:
         except EXPECTED as exc:
             raise ToolError(str(exc)) from exc
 
-    @mcp.tool(annotations=READ_ONLY)
-    async def get_flight_status(
-        flight_number: Annotated[str, Field(description="e.g. '6E853', 'AI 2981'")],
-    ) -> StatusResult:
-        """Live status (delay, gate, terminal) of a flight departing within ~12 hours.
+    # Live status needs an AirLabs key (optional). Without one, the tools aren't offered at all, so the
+    # model can't call them and the instructions say status isn't available.
+    if status_tools:
 
-        Codeshare numbers resolve to the operating flight. Not for future dates.
-        """
-        try:
-            return await svc.status.flight_status(flight_number)
-        except EXPECTED as exc:
-            raise ToolError(str(exc)) from exc
+        @mcp.tool(annotations=READ_ONLY)
+        async def get_flight_status(
+            flight_number: Annotated[str, Field(description="e.g. '6E853', 'AI 2981'")],
+        ) -> StatusResult:
+            """Live status (delay, gate, terminal) of a flight departing within ~12 hours.
 
-    @mcp.tool(annotations=READ_ONLY)
-    async def get_route_departures(
-        origin: Annotated[str, Field(description="Departure airport IATA code")],
-        destination: Annotated[str, Field(description="Arrival airport IATA code")],
-        airline: Annotated[str | None, Field(description="Optional airline IATA code, e.g. 6E")] = None,
-    ) -> StatusResult:
-        """Flights leaving on a route in the next ~12 hours, with live status, one row per
-        operating flight (codeshares merged). Has no prices; use search_flights for fares."""
-        o = _airport(origin, "origin")
-        d = _airport(destination, "destination")
-        a = airline.strip().upper() if airline else None
-        if a and not _AIRLINE.match(a):
-            raise ToolError(f"airline must be a 2-character IATA code, got {airline!r}")
-        try:
-            return await svc.status.route_departures(o, d, a)
-        except EXPECTED as exc:
-            raise ToolError(str(exc)) from exc
+            Codeshare numbers resolve to the operating flight. Not for future dates.
+            """
+            try:
+                return await svc.status.flight_status(flight_number)
+            except EXPECTED as exc:
+                raise ToolError(str(exc)) from exc
+
+        @mcp.tool(annotations=READ_ONLY)
+        async def get_route_departures(
+            origin: Annotated[str, Field(description="Departure airport IATA code")],
+            destination: Annotated[str, Field(description="Arrival airport IATA code")],
+            airline: Annotated[str | None, Field(description="Optional airline IATA code, e.g. 6E")] = None,
+        ) -> StatusResult:
+            """Flights leaving on a route in the next ~12 hours, with live status, one row per
+            operating flight (codeshares merged). Has no prices; use search_flights for fares."""
+            o = _airport(origin, "origin")
+            d = _airport(destination, "destination")
+            a = airline.strip().upper() if airline else None
+            if a and not _AIRLINE.match(a):
+                raise ToolError(f"airline must be a 2-character IATA code, got {airline!r}")
+            try:
+                return await svc.status.route_departures(o, d, a)
+            except EXPECTED as exc:
+                raise ToolError(str(exc)) from exc
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     def get_api_usage() -> list[QuotaReport]:

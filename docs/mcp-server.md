@@ -7,8 +7,8 @@ Python, MCP SDK **v2** (`from mcp.server.mcpserver import MCPServer`; v2 renamed
 | Tool | Backed by | Notes |
 |---|---|---|
 | `search_flights` | SerpApi Google Flights | One-way or round trip; class, nonstop, max price, airlines, sort; INR, `gl=in`. Returns ≤ `limit` compact itineraries, price insights, a Google Flights link, and `notes`. With `max_price`, unpriced or over-budget itineraries are dropped, because Google returns those instead of an empty list, and a note says when nothing fits |
-| `get_flight_status` | AirLabs `/schedules` | Next ~12 h only. Codeshare numbers resolve to the operating flight |
-| `get_route_departures` | AirLabs `/schedules` | Route departures in the next ~12 h, one row per operating flight |
+| `get_flight_status` | AirLabs `/schedules` | **Only registered when `AIRLABS_API_KEY` is set.** Next ~12 h only. Codeshare numbers resolve to the operating flight |
+| `get_route_departures` | AirLabs `/schedules` | **Only registered when `AIRLABS_API_KEY` is set.** Route departures in the next ~12 h, one row per operating flight |
 | `get_api_usage` | local | Calls used this month against each provider's budget |
 | `search_policies` | local index | RAG over airline and DGCA pages, plus `coverage` (which asked-about airlines are indexed); see [rag.md](rag.md) |
 | `list_policy_sources` | local | Sources, whether each is indexed (and how to add it), fetch dates, age, stale warnings |
@@ -17,6 +17,12 @@ Python, MCP SDK **v2** (`from mcp.server.mcpserver import MCPServer`; v2 renamed
 | `get_booking_options` | SerpApi (booking token) | Sellers (airline direct first), fare types with prices, and the redirect URL plus form data for one itinerary. Costs 1 search, so it's meant for user clicks. Links last about 10 min |
 
 All read tools are annotated `read_only_hint`. `update_travel_preferences` is the only write.
+
+**AirLabs is an optional extra.** `build_server` registers `get_flight_status` and `get_route_departures` only when
+`AIRLABS_API_KEY` is set. Without it the server offers 7 tools, and the instructions (`guidance.instructions(False)`)
+drop the status lines and tell the model live status isn't available, so it says so instead of guessing.
+`get_api_usage` still lists AirLabs as `configured: false`. SerpApi stays required for the search tools, which return
+a missing-key message when called without it.
 Search results carry `fetched_at` (kept on cache hits) and `links_valid_minutes` (30), which the UI
 uses for expiry messaging. `scripts/probe_booking.py` shows what Google offers on a route (2 searches).
 
@@ -100,6 +106,6 @@ The server runs in one of two modes. **Checkout** (from this repo) reads keys fr
 
 ## Tests
 
-`uv run pytest` runs 132 offline tests using `httpx.MockTransport`. The fixtures include real
+`uv run pytest` runs 135 offline tests using `httpx.MockTransport`. The fixtures include real
 recorded SerpApi and AirLabs responses (keys and IP data scrubbed). `scripts/smoke_live.py
 [--record]` makes 2 real calls.

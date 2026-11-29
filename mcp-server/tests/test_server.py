@@ -125,3 +125,43 @@ async def test_server_version_comes_from_package_metadata(settings, store):
     srv, *_ = server(settings, store)
     async with Client(srv) as c:
         assert c.server_info.version == version("india-flights-mcp")
+
+
+async def _listing(settings, store):
+    srv = build_server(make_services(settings, store, Recorder({}), Recorder({})))
+    async with Client(srv) as c:
+        tools = {t.name for t in (await c.list_tools()).tools}
+        usage = (await c.call_tool("get_api_usage", {})).structured_content["result"]
+        return c.instructions, tools, usage
+
+
+async def test_status_tools_offered_with_an_airlabs_key(settings, store):
+    text, tools, usage = await _listing(settings, store)  # the fixture sets airlabs_key
+    assert {"get_flight_status", "get_route_departures"} <= tools
+    assert "get_flight_status / get_route_departures only for the next ~12 hours" in " ".join(text.split())
+    assert "status tools its AirLabs plan" in " ".join(text.split())
+    assert "isn't available" not in text
+    assert {u["provider"]: u["configured"] for u in usage}["airlabs"] is True
+
+
+async def test_status_tools_hidden_without_an_airlabs_key(settings, store):
+    from dataclasses import replace
+
+    text, tools, usage = await _listing(replace(settings, airlabs_key=None), store)
+    assert not tools & {"get_flight_status", "get_route_departures"}
+    assert len(tools) == 7 and "search_flights" in tools
+    flat = " ".join(text.split())
+    assert "get_flight_status" not in flat and "get_route_departures" not in flat and "AirLabs plan" not in flat
+    assert "Live flight status isn't available here (no AirLabs key is set)" in flat
+    assert len(text) <= 2000
+    # get_api_usage still says why: AirLabs is listed as not configured
+    assert {u["provider"]: u["configured"] for u in usage}["airlabs"] is False
+
+
+async def test_calling_a_hidden_status_tool_is_an_error(settings, store):
+    from dataclasses import replace
+
+    srv = build_server(make_services(replace(settings, airlabs_key=None), store, Recorder({}), Recorder({})))
+    async with Client(srv) as c:
+        r = await c.call_tool("get_flight_status", {"flight_number": "6E853"})
+    assert r.is_error

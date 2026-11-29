@@ -6,7 +6,7 @@ as `python -m uv` (or add `%APPDATA%\Python\Python312\Scripts` to PATH to use `u
 ## 1. Keys (`.env` at the repo root, gitignored)
 
 ```
-AIRLABS_API_KEY=...        # airlabs.co, free plan
+AIRLABS_API_KEY=...        # airlabs.co, free plan; optional: without it the two status tools aren't offered
 SERPAPI_KEY=...            # serpapi.com, free plan
 ANTHROPIC_API_KEY=         # optional; leave empty to use your Claude Code login
 TRAVEL_AGENT_MODEL=        # optional; sonnet | opus | haiku

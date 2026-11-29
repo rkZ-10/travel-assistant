@@ -16,8 +16,8 @@ documentation: [github.com/rkZ-10/travel-assistant](https://github.com/rkZ-10/tr
 |---|---|---|
 | `search_flights` | Google Flights via SerpApi | Fares on a future date: one-way or round trip, class, nonstop, airlines, max price. Prices in INR |
 | `get_booking_options` | SerpApi | Sellers and fare types for one itinerary, with a link to book on the seller's site |
-| `get_flight_status` | AirLabs | Delay, gate and terminal for a flight in the next ~12 hours |
-| `get_route_departures` | AirLabs | What's leaving on a route in the next ~12 hours |
+| `get_flight_status` | AirLabs (optional) | Delay, gate and terminal for a flight in the next ~12 hours |
+| `get_route_departures` | AirLabs (optional) | What's leaving on a route in the next ~12 hours |
 | `get_api_usage` | local | API calls used this month against your budget |
 | `search_policies` | local index | Baggage, fare types, change and cancellation fees, refunds, DGCA compensation: cited passages with the date each page was captured, and which airlines aren't covered |
 | `list_policy_sources` | local | Which policy pages are indexed, when they were captured, and how to add the rest |
@@ -45,13 +45,16 @@ and `travel-rag`.)
 
 | Variable | Needed for | Get one | Free plan (at the time of writing) |
 |---|---|---|---|
-| `SERPAPI_KEY` | `search_flights`, `get_booking_options` | [serpapi.com](https://serpapi.com) | ~250 searches a month |
-| `AIRLABS_API_KEY` | `get_flight_status`, `get_route_departures` (optional) | [airlabs.co](https://airlabs.co) | ~1,000 requests a month |
+| `SERPAPI_KEY` (needed) | `search_flights`, `get_booking_options` | [serpapi.com](https://serpapi.com) | ~250 searches a month |
+| `AIRLABS_API_KEY` (optional extra) | `get_flight_status`, `get_route_departures` | [airlabs.co](https://airlabs.co) | ~1,000 requests a month |
+
+**AirLabs is optional.** Without `AIRLABS_API_KEY` the two live-status tools aren't offered at all, and the server
+tells the model live status isn't available. Everything else works the same. Add the key later to turn them on.
 
 The server counts your calls and **stops at 90 % of each monthly budget**, so a free plan isn't overrun. Results are
 cached (searches 20 minutes, status 5 minutes), and cached answers are free; `get_api_usage` shows what's left. On a
-bigger plan, raise the budgets with `SERPAPI_MONTHLY_BUDGET` and `AIRLABS_MONTHLY_BUDGET`. Without a key, the tools
-that need it say so and the others keep working.
+bigger plan, raise the budgets with `SERPAPI_MONTHLY_BUDGET` and `AIRLABS_MONTHLY_BUDGET`. Without `SERPAPI_KEY`, the
+search tools say so when called and the rest keep working.
 
 Keys go in the `env` block of your MCP client's config (below). They're only sent to SerpApi and AirLabs.
 
@@ -75,6 +78,8 @@ Claude:
 }
 ```
 
+No AirLabs key? Leave out the `AIRLABS_API_KEY` line (and the comma before it).
+
 If Claude reports it can't find `uvx`, put its full path in `command` (run `where uvx` on Windows or `which uvx` on
 macOS and Linux to find it).
 
@@ -86,7 +91,7 @@ claude mcp add india-flights --scope user \
   -- uvx india-flights-mcp
 ```
 
-`--scope user` makes it available in every project; leave it out to add it to the current project only. Check it
+Without an AirLabs key, drop `--env AIRLABS_API_KEY=...`. `--scope user` makes it available in every project; leave it out to add it to the current project only. Check it
 with `claude mcp list`.
 
 ## First run: build the policy index

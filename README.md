@@ -41,7 +41,7 @@ Booking and payment happen on the seller's site. The assistant never books or pa
 
 | Folder | What it does | Backed by |
 |---|---|---|
-| [`mcp-server/`](mcp-server/README.md) | 9 MCP tools: flight search, booking options, day-of-travel status, policy search, preferences, quota usage | SerpApi (Google Flights) · AirLabs · SQLite |
+| [`mcp-server/`](mcp-server/README.md) | 9 MCP tools: flight search, booking options, day-of-travel status (optional AirLabs key), policy search, preferences, quota usage | SerpApi (Google Flights) · AirLabs · SQLite |
 | [`rag/`](rag/README.md) | Official IndiGo, Air India, Akasa and DGCA pages → hybrid retrieval with citations and freshness checks | SQLite FTS5 + local bge-small embeddings (RRF) |
 | [`agent/`](agent/README.md) | Trip planner: preferences → search → fare rules and DGCA rights → cited recommendation, with guardrails enforced in code | Claude Agent SDK |
 | [`ui/`](docs/ui.md) | Browser chat with live tool activity, flight cards with **"Book on IndiGo ↗"** redirects and expiry countdowns, and a preferences panel | React + Vite + Tailwind, FastAPI |

@@ -32,17 +32,35 @@ Trips: call get_travel_preferences first and use them as defaults; what the user
 them. Say which you applied. If origin, destination or date is missing, ask; state the exact date \
 you resolved.
 
-Quota: search_flights and get_booking_options spend the user's small SerpApi plan, status tools its \
-AirLabs plan. Search once with the right filters; don't repeat a search to double-check. \
-get_api_usage shows what's left.
+Quota: search_flights and get_booking_options spend the user's small SerpApi plan{status_quota}. \
+Search once with the right filters; don't repeat a search to double-check. get_api_usage shows \
+what's left.
 
-Fares: search_flights for future dates; get_flight_status / get_route_departures only for the next \
-~12 hours. Prices are INR, times local. get_booking_options only when the user asks to book one \
-itinerary.
+Fares: search_flights for future dates{status_fares}. Prices are INR, times local. \
+get_booking_options only when the user asks to book one itinerary.
 
-About: Indian domestic flights: live fares, day-of-travel status, airline fare rules and DGCA \
-passenger rights with citations, saved preferences.\
+About: Indian domestic flights: live fares{status_about}, airline fare rules and DGCA passenger \
+rights with citations, saved preferences.\
 """
+
+_WITH_STATUS = {
+    "status_quota": ", status tools its AirLabs plan",
+    "status_fares": "; get_flight_status / get_route_departures only for the next ~12 hours",
+    "status_about": ", day-of-travel status",
+}
+_WITHOUT_STATUS = {
+    "status_quota": "",
+    "status_fares": (
+        ". Live flight status isn't available here (no AirLabs key is set): say so rather than "
+        "guessing a delay or gate"
+    ),
+    "status_about": "",
+}
+
+
+def instructions(status_tools: bool = True) -> str:
+    """The server instructions. The status lines depend on whether the AirLabs tools are offered."""
+    return INSTRUCTIONS.format(**(_WITH_STATUS if status_tools else _WITHOUT_STATUS))
 
 
 def search_flights_description(s: Settings) -> str:
