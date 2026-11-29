@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "india-flights-mcp",
   "display_name": "India Flights",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Indian domestic flights: live fares, flight status, airline fare rules and DGCA passenger rights, with citations.",
   "long_description": "Search live fares (Google Flights via SerpApi), check day-of-travel flight status (AirLabs, optional), and ask about baggage, change and cancellation fees, refunds and DGCA compensation, answered from official airline pages with citations. Uses your own free API keys. After installing, build the policy index once with `uvx --from india-flights-mcp travel-rag ingest`; IndiGo, Air India, Air India Express and SpiceJet pages are saved from your browser with `travel-rag save-pages`. Data stays in your user data folder. Not affiliated with any airline, Google, SerpApi, AirLabs or DGCA.",
   "author": {

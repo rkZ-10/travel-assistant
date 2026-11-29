@@ -172,7 +172,16 @@ README live in docs/setup.md, docs/mcp-server.md and docs/development.md.
 Phase 4 (TestPyPI, then PyPI) and Phase 5 (MCP Registry, then the bundle) are done. Phase 6 (docs: the main README's
 "Use it in Claude", this record, decision 18) is done.
 
-Found after release, fixed in 0.1.1 (built, not uploaded):
+0.1.1, built 2026-11-29, **not uploaded** (SHA-256; `twine check --strict` and `mcpb validate` pass; the wheel was run
+from a clean folder with `uv tool run --isolated`, and the unpacked bundle with its own `uv run --directory` command):
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `india_flights_mcp-0.1.1-py3-none-any.whl` | 54,657 | `0e92e5498da38a5ed7f724ce4b51209601e20b044ebe5434c9586bb3201e000e` |
+| `india_flights_mcp-0.1.1.tar.gz` | 44,103 | `7cc206f43d8062f207f72ac0c7db18a46fd39c037630ba1bc79f650af7159512` |
+| `india-flights-mcp-0.1.1.mcpb` | 156,212 | `3251698e85dc9e4b1f1b5748125e7b88cfa521e0833eecd492f9cd722cefef4a` |
+
+Found after release, fixed in 0.1.1:
 - Tool hints in the bundle named plain `travel-rag`, which isn't on a bundle user's PATH. A `bundle` run mode now
   gives the uvx form.
 - The DGCA 2019 note told installed users to "uncomment the entry below" in a file they can't edit. That step now shows
