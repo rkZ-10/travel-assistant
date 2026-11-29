@@ -1,0 +1,110 @@
+{
+  "manifest_version": "0.4",
+  "name": "india-flights-mcp",
+  "display_name": "India Flights",
+  "version": "0.1.0",
+  "description": "Indian domestic flights: live fares, flight status, airline fare rules and DGCA passenger rights, with citations.",
+  "long_description": "Search live fares (Google Flights via SerpApi), check day-of-travel flight status (AirLabs, optional), and ask about baggage, change and cancellation fees, refunds and DGCA compensation, answered from official airline pages with citations. Uses your own free API keys. After installing, build the policy index once with `uvx --from india-flights-mcp travel-rag ingest`; IndiGo, Air India, Air India Express and SpiceJet pages are saved from your browser with `travel-rag save-pages`. Data stays in your user data folder. Not affiliated with any airline, Google, SerpApi, AirLabs or DGCA.",
+  "author": {
+    "name": "Arkesh",
+    "url": "https://github.com/rkZ-10"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rkZ-10/travel-assistant"
+  },
+  "homepage": "https://github.com/rkZ-10/travel-assistant",
+  "documentation": "https://github.com/rkZ-10/travel-assistant/blob/master/mcp-server/README.md",
+  "support": "https://github.com/rkZ-10/travel-assistant/issues",
+  "license": "MIT",
+  "keywords": [
+    "flights",
+    "india",
+    "travel",
+    "airline",
+    "dgca",
+    "fares"
+  ],
+  "server": {
+    "type": "uv",
+    "entry_point": "src/travel_mcp/server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${__dirname}",
+        "--frozen",
+        "india-flights-mcp"
+      ],
+      "env": {
+        "SERPAPI_KEY": "${user_config.serpapi_key}",
+        "AIRLABS_API_KEY": "${user_config.airlabs_key}"
+      }
+    }
+  },
+  "user_config": {
+    "serpapi_key": {
+      "type": "string",
+      "title": "SerpApi key",
+      "description": "Needed for live fares. Free plan (~250 searches a month) at serpapi.com. Sent only to SerpApi.",
+      "required": true,
+      "sensitive": true
+    },
+    "airlabs_key": {
+      "type": "string",
+      "title": "AirLabs key (optional)",
+      "description": "Turns on live flight status for the next ~12 hours. Free plan at airlabs.co. Leave empty to skip.",
+      "required": false,
+      "sensitive": true
+    }
+  },
+  "tools": [
+    {
+      "name": "search_flights",
+      "description": "Live fares for a date, one-way or round trip (SerpApi)"
+    },
+    {
+      "name": "get_booking_options",
+      "description": "Sellers and fare types for one itinerary, with a booking link"
+    },
+    {
+      "name": "get_flight_status",
+      "description": "Live status of a flight in the next ~12 hours (needs the AirLabs key)"
+    },
+    {
+      "name": "get_route_departures",
+      "description": "Departures on a route in the next ~12 hours (needs the AirLabs key)"
+    },
+    {
+      "name": "get_api_usage",
+      "description": "API calls used this month against your budget"
+    },
+    {
+      "name": "search_policies",
+      "description": "Airline fare rules and DGCA rules, with citations and coverage"
+    },
+    {
+      "name": "list_policy_sources",
+      "description": "Which policy pages are indexed and how to add the rest"
+    },
+    {
+      "name": "get_travel_preferences",
+      "description": "Your saved travel defaults"
+    },
+    {
+      "name": "update_travel_preferences",
+      "description": "Change your saved defaults (asks for approval)"
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "python": ">=3.12"
+    }
+  }
+}

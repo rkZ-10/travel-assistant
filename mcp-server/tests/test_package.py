@@ -64,3 +64,60 @@ def test_version_and_help_exit_without_starting_the_server(capsys):
     with pytest.raises(SystemExit) as e:
         main(["--help"])
     assert e.value.code == 0 and "SERPAPI_KEY" in capsys.readouterr().out
+
+
+# ----------------------------------------------------- registry and bundle ----
+import json  # noqa: E402
+
+SERVER_JSON = json.loads((PKG / "server.json").read_text(encoding="utf-8"))
+MANIFEST = json.loads((PKG / "manifest.json").read_text(encoding="utf-8"))
+VERSION = PYPROJECT["project"]["version"]
+KEYS = {"SERPAPI_KEY": True, "AIRLABS_API_KEY": False}  # name -> required
+
+
+def test_keys_are_the_ones_the_code_reads():
+    config = (PKG / "src" / "travel_mcp" / "config.py").read_text(encoding="utf-8")
+    for name in KEYS:
+        assert f'clean("{name}")' in config, name
+
+
+def test_server_json_matches_the_package():
+    assert SERVER_JSON["name"] == "io.github.rkZ-10/india-flights-mcp"
+    assert f"mcp-name: {SERVER_JSON['name']}" in README
+    assert len(SERVER_JSON["description"]) <= 100  # registry limit
+    assert SERVER_JSON["version"] == VERSION
+    (pkg,) = SERVER_JSON["packages"]
+    assert (pkg["registryType"], pkg["identifier"], pkg["version"], pkg["transport"]) == (
+        "pypi", PYPROJECT["project"]["name"], VERSION, {"type": "stdio"}
+    )
+    env = {e["name"]: e for e in pkg["environmentVariables"]}
+    assert set(env) == set(KEYS)
+    for name, required in KEYS.items():
+        assert env[name]["isRequired"] is required and env[name]["isSecret"] is True, name
+
+
+def test_mcpb_manifest_matches_the_package():
+    m = MANIFEST
+    assert (m["manifest_version"], m["name"], m["version"]) == ("0.4", "india-flights-mcp", VERSION)
+    server = m["server"]
+    assert server["type"] == "uv" and (PKG / server["entry_point"]).is_file()
+    args = server["mcp_config"]["args"]
+    assert args[:3] == ["run", "--directory", "${__dirname}"] and args[-1] in PYPROJECT["project"]["scripts"]
+    env = server["mcp_config"]["env"]
+    assert set(env) == set(KEYS)
+    for name, required in KEYS.items():
+        field = env[name].removeprefix("${user_config.").removesuffix("}")
+        cfg = m["user_config"][field]
+        assert cfg["required"] is required and cfg["sensitive"] is True and cfg["type"] == "string", name
+    tools = {t["name"] for t in m["tools"]}
+    server_src = (PKG / "src" / "travel_mcp" / "server.py").read_text(encoding="utf-8")
+    assert tools == set(re.findall(r"\n\s+(?:async )?def (\w+)\(", server_src.split("def build_server", 1)[1])) - {
+        "plan_trip", "main"
+    }
+
+
+def test_bundle_leaves_out_private_and_unneeded_files():
+    ignored = {l.strip() for l in (PKG / ".mcpbignore").read_text(encoding="utf-8").splitlines()
+               if l.strip() and not l.startswith("#")}
+    for must in ["tests/", "scripts/", ".venv/", ".env", ".data/", "server.json", "__pycache__/"]:
+        assert must in ignored, must

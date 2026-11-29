@@ -1,6 +1,6 @@
 # Publishing travel-mcp
 
-Status: **Phases 1–3 and the PyPI README done** (2026-11-29); the registry entry is next. Goal: other people install the MCP server
+Status: **Phases 1–3 done; Phases 4–5 prepared** (2026-11-29). Uploads are the owner's (runbook below). Goal: other people install the MCP server
 (`mcp-server/`) on their own machine and use it from any MCP client with their own SerpApi/AirLabs keys.
 Nothing is published yet. Section 1 below records what the code did at Phase 0 and what has to change.
 
@@ -158,4 +158,105 @@ only had `travel-mcp`, so `uvx india-flights-mcp` wouldn't have run anything) wi
 licence text in the wheel (`mcp-server/LICENSE`, a tested copy of the root one). Developer notes that were in the old
 README live in docs/setup.md, docs/mcp-server.md and docs/development.md.
 
-Later phases: generate `server.json` with `mcp-publisher init` (the owner logs in and publishes); `.mcpb` with the `uv` server type; then docs and decision 18.
+## Phases 4–5: release runbook (prepared 2026-11-29; the owner runs every upload)
+
+Prepared and checked: `mcp-server/server.json` (from `mcp-publisher init`, v1.8.21), `mcp-server/manifest.json` and
+`.mcpbignore` (MCPB manifest 0.4, `uv` server type), and `tests/test_package.py`, which keeps both in step with
+`pyproject.toml`, the README's `mcp-name` line and the variables `config.py` reads. Nothing has been uploaded.
+
+What was checked, and what couldn't be:
+
+| Item | Result |
+|---|---|
+| `india-flights-mcp` on PyPI | Free (JSON API 404, 2026-11-29) |
+| `india-flights-mcp` on TestPyPI | **Not checked**: test.pypi.org's robots.txt disallows everything for `*`; the upload shows it |
+| sdist + wheel | Built, `twine check --strict` passes; sdist has no tests, scripts, lock, `server.json` or bundle files |
+| `server.json` | `mcp-publisher validate` passes against the live registry |
+| `manifest.json` | `mcpb validate` passes (mcpb 2.1.2); bundle packs to 26 files, 151 KB, unsigned |
+| Bundle runs | Unpacked and started with the manifest's own command (`uv run --directory <bundle> --frozen india-flights-mcp`, offline from the uv cache): installed mode, 7 tools with the AirLabs field unfilled, missing-key messages correct |
+| Not tested | A real install in Claude Desktop; the registry's ownership check (needs the PyPI page live); the `io.github.rkZ-10` namespace casing at `publish` |
+
+A client that leaves an optional field unfilled may pass the literal `${user_config.airlabs_key}`; `config.py`
+treats any `${...}` value as unset, so the status tools stay off rather than calling AirLabs with a placeholder.
+
+### Commands, in order (PowerShell, from the repo root)
+
+Tokens: never put a token in a file or on the command line. `twine` prompts; enter `__token__` as the username and
+paste the token as the password. Use a TestPyPI token for TestPyPI and a PyPI token scoped to this project once it
+exists.
+
+**1. Build** (already done in `mcp-server/dist/`; repeat after any change):
+
+```powershell
+cd mcp-server
+Remove-Item -Recurse -Force dist -ErrorAction SilentlyContinue
+python -m uv build --no-sources -o dist
+python -m uv tool run twine check --strict dist/*.whl dist/*.tar.gz
+npx -y @anthropic-ai/mcpb@2.1.2 validate manifest.json
+npx -y @anthropic-ai/mcpb@2.1.2 pack . dist/india-flights-mcp-0.1.0.mcpb
+```
+
+**2. Upload to TestPyPI**:
+
+```powershell
+python -m uv tool run twine upload --repository-url https://test.pypi.org/legacy/ dist/*.whl dist/*.tar.gz
+```
+
+**3. Install from TestPyPI in a clean folder.** Only our wheel comes from TestPyPI (`--no-deps`); its dependencies
+come from PyPI, so a look-alike package on TestPyPI can't be pulled in:
+
+```powershell
+$t = New-Item -ItemType Directory -Force "$env:TEMP\ifm-testpypi"; Set-Location $t
+python -m pip download --no-deps --index-url https://test.pypi.org/simple/ india-flights-mcp==0.1.0 -d .
+Get-FileHash .\india_flights_mcp-0.1.0-py3-none-any.whl     # same SHA-256 as mcp-server\dist\ ?
+python -m uv tool run --isolated --from .\india_flights_mcp-0.1.0-py3-none-any.whl india-flights-mcp --version
+python -m uv tool run --isolated --from .\india_flights_mcp-0.1.0-py3-none-any.whl travel-rag sources
+```
+
+Also open https://test.pypi.org/project/india-flights-mcp/ and check the README renders.
+
+**4. Upload to PyPI**, then check it from a clean cache:
+
+```powershell
+Set-Location "<repo>\mcp-server"
+python -m uv tool run twine upload dist/*.whl dist/*.tar.gz
+python -m uv tool run --isolated --refresh india-flights-mcp --version
+```
+
+**5. MCP Registry** (after the PyPI page is live: the registry reads the `mcp-name:` line from it). Get
+`mcp-publisher` v1.8.21 and check it against the release's checksums file:
+
+```powershell
+$r = "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21"
+$d = New-Item -ItemType Directory -Force "$env:USERPROFILE\tools\mcp-publisher"
+Invoke-WebRequest "$r/mcp-publisher_windows_amd64.tar.gz" -OutFile "$d\mcp-publisher.tar.gz"
+Invoke-WebRequest "$r/registry_1.8.21_checksums.txt" -OutFile "$d\checksums.txt"
+(Get-FileHash "$d\mcp-publisher.tar.gz").Hash.ToLower()
+Select-String mcp-publisher_windows_amd64.tar.gz "$d\checksums.txt"      # the two hashes must match
+tar -xzf "$d\mcp-publisher.tar.gz" -C $d
+Set-Location "<repo>\mcp-server"
+& "$d\mcp-publisher.exe" validate server.json
+& "$d\mcp-publisher.exe" login github        # opens a GitHub device-code sign-in; sign in as rkZ-10
+& "$d\mcp-publisher.exe" publish server.json
+```
+
+Check: https://registry.modelcontextprotocol.io/v0/servers?search=io.github.rkZ-10/india-flights-mcp
+
+**6. Claude Desktop bundle: test, then publish as a release asset.** Install `dist\india-flights-mcp-0.1.0.mcpb`
+by double-clicking it, or in Claude Desktop via **Settings → Extensions → Advanced settings → Install Extension…**.
+Enter the SerpApi key (required) and, if you have one, the AirLabs key; enable it. The first start takes a minute
+while Claude's `uv` installs the dependencies. Test in a new chat: "What's my API usage?" and "Which policy sources
+are indexed?" (neither spends a search). Uninstall the checkout-based `travel-assistant` entry from
+`claude_desktop_config.json` first if you don't want two copies of the tools. The bundle uses the same per-user data
+folder as `uvx`, so `uvx --from india-flights-mcp travel-rag ingest` (after step 4) builds its policy index.
+
+Publish it as an asset on a GitHub release, after pushing the commits:
+
+```powershell
+gh release create v0.1.0 mcp-server/dist/india-flights-mcp-0.1.0.mcpb --title "india-flights-mcp 0.1.0" --notes "MCP server for Indian domestic flights. PyPI: https://pypi.org/project/india-flights-mcp/ . Claude Desktop: download the .mcpb and open it."
+```
+
+The download link is then `https://github.com/rkZ-10/travel-assistant/releases/download/v0.1.0/india-flights-mcp-0.1.0.mcpb`.
+Optional: `mcpb sign` to remove the "not signed" warning (needs a signing certificate).
+
+Next: docs and decision 18 (local install instead of remote hosting).

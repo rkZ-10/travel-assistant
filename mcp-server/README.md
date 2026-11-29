@@ -60,7 +60,12 @@ Keys go in the `env` block of your MCP client's config (below). They're only sen
 
 ## Claude Desktop
 
-Open **Settings → Developer → Edit Config** and add this to `claude_desktop_config.json`, then fully quit and reopen
+**One-click bundle:** download `india-flights-mcp-<version>.mcpb` from the
+[releases page](https://github.com/rkZ-10/travel-assistant/releases) and open it (or **Settings → Extensions →
+Advanced settings → Install Extension…**). Claude asks for your SerpApi key and, optionally, your AirLabs key, and
+installs the Python dependencies itself; the first start takes a minute.
+
+**Or by config:** open **Settings → Developer → Edit Config** and add this to `claude_desktop_config.json`, then fully quit and reopen
 Claude:
 
 ```json

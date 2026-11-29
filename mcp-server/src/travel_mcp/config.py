@@ -120,6 +120,10 @@ class Settings:
 
         def clean(name: str) -> str | None:
             value = (os.getenv(name) or "").strip()
+            # A client that doesn't fill an optional field may pass its placeholder through as-is
+            # (e.g. "${user_config.airlabs_key}" from a .mcpb manifest): that's no key, not a bad one.
+            if value.startswith("${") and value.endswith("}"):
+                return None
             return value or None
 
         return cls(

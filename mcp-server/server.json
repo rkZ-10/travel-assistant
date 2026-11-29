@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.rkZ-10/india-flights-mcp",
+  "description": "Indian domestic flights: live fares, flight status, fare rules and DGCA rights, with citations",
+  "repository": {
+    "url": "https://github.com/rkZ-10/travel-assistant",
+    "source": "github",
+    "id": "1398494653",
+    "subfolder": "mcp-server"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "india-flights-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "description": "SerpApi key for live fares (search_flights, get_booking_options). Free plan: serpapi.com",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": true,
+          "name": "SERPAPI_KEY"
+        },
+        {
+          "description": "Optional AirLabs key: turns on live flight status (get_flight_status, get_route_departures). Free plan: airlabs.co",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true,
+          "name": "AIRLABS_API_KEY"
+        }
+      ]
+    }
+  ]
+}

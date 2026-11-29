@@ -1,0 +1,17 @@
+# What goes into the .mcpb (mcpb pack). The bundle is the package source plus pyproject.toml and uv.lock;
+# Claude Desktop's uv installs the dependencies. Never bundle data, keys, tests or third-party pages.
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+tests/
+scripts/
+server.json
+.env
+.env.*
+.data/
+*.mcpb
+.mcpbignore

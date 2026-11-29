@@ -88,3 +88,14 @@ def test_manual_dir_is_created_for_new_installs(tmp_path):
     rag = tmp_path / "data" / "rag"
     assert ensure_manual_dir(rag) == rag / "manual" and (rag / "manual").is_dir()
     assert ensure_manual_dir(rag) == rag / "manual"  # idempotent
+
+
+def test_unfilled_placeholders_and_blanks_mean_no_key(monkeypatch):
+    from travel_mcp.config import Settings
+
+    monkeypatch.setenv("SERPAPI_KEY", "real-key")
+    for unset in ["${user_config.airlabs_key}", "", "   "]:
+        monkeypatch.setenv("AIRLABS_API_KEY", unset)
+        s = Settings.load()
+        assert s.airlabs_key is None, repr(unset)
+        assert s.serpapi_key == "real-key"
